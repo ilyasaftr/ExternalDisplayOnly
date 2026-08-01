@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-latest]  # Intel x86_64 + Apple Silicon arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore build cache
+        uses: actions/cache@v6
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift') }}
+          restore-keys: |
+            swiftpm-${{ runner.os }}-${{ runner.arch }}-
+      - name: Run tests
+        run: swift test
+
+  build:
+    runs-on: macos-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore build cache
+        uses: actions/cache@v6
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift') }}
+          restore-keys: |
+            swiftpm-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build and package
+        run: |
+          ./Scripts/build-app.sh
+          APP="dist/External Display Only.app"
+          test -x "$APP/Contents/MacOS/ExternalDisplayOnly"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --verify --deep --strict "$APP"
+          ./Scripts/package-dmg.sh --skip-build
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(plutil -extract CFBundleShortVersionString raw Config/Info.plist)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ExternalDisplayOnly-${{ steps.version.outputs.version }}-dmg
+          path: dist/External Display Only-*.dmg
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+  release:
+    runs-on: macos-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download DMG artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: ExternalDisplayOnly-${{ needs.build.outputs.version }}-dmg
+          path: dist/
+      - name: Create Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: External Display Only ${{ github.ref_name }}
+          body: |
+            **Requirements:** macOS 10.15 or later, Intel or Apple Silicon Mac with a built-in display and a wired external display.
+
+            **Install:** open the DMG, drag to Applications.
+
+          generate_release_notes: true
+          append_body: true
+          files: dist/External Display Only-*.dmg
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
