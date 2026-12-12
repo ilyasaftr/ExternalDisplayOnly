@@ -1,15 +1,16 @@
-import Foundation
 import Darwin
+import Foundation
 
 /// Bridges the private `KeyboardBrightnessClient` class from CoreBrightness
-/// to read and set the keyboard backlight brightness (0.0–1.0).
+/// to read and set the keyboard backlight brightness (0.0–1.0) and its
+/// auto-brightness setting.
 ///
 /// Loaded dynamically via `dlopen` + `objc_msgSend` — the same pattern
 /// already used by `SoftDisconnectAdapter` for CoreDisplay/SkyLight.
-///
-/// If CoreBrightness isn't available (desktop Mac without keyboard backlight,
-/// or future macOS removes the class), `isAvailable` is `false` and all
-/// operations silently no-op.
+/// Every symbol and selector is checked before use: if anything is
+/// missing (desktop Mac without keyboard backlight, or a future macOS
+/// removes the class or a method), `isAvailable` is `false` and all
+/// operations silently no-op instead of crashing.
 @MainActor
 final class KeyboardBrightnessAdapter: KeyboardBrightnessControlling {
     // MARK: - ObjC message function signatures
@@ -20,22 +21,25 @@ final class KeyboardBrightnessAdapter: KeyboardBrightnessControlling {
 
     private typealias AllocFn = @convention(c) (AnyClass, Selector) -> AnyObject
     private typealias InitFn = @convention(c) (AnyObject, Selector) -> AnyObject
-    private typealias FloatForIntFn = @convention(c) (
-        AnyObject, Selector, Int
-    ) -> Float
-    private typealias VoidBoolIntFn = @convention(c) (
-        AnyObject, Selector, Bool, Int
-    ) -> Void
-    private typealias VoidFloatIntFn = @convention(c) (
-        AnyObject, Selector, Float, Int
-    ) -> Void
+    private typealias FloatForIDFn = @convention(c) (AnyObject, Selector, UInt64) -> Float
+    private typealias BoolForIDFn = @convention(c) (AnyObject, Selector, UInt64) -> Bool
+    private typealias VoidBoolIDFn = @convention(c) (AnyObject, Selector, Bool, UInt64) -> Void
+    private typealias VoidFloatIDFn = @convention(c) (AnyObject, Selector, Float, UInt64) -> Void
+    private typealias CopyIDsFn = @convention(c) (AnyObject, Selector) -> AnyObject?
 
     // MARK: - Constants
 
     private static let frameworkPath =
         "/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness"
     private static let className = "KeyboardBrightnessClient"
-    private static let keyboardID: Int = 1
+    private static let fallbackKeyboardID: UInt64 = 1
+
+    private static let brightnessSelector = Selector(("brightnessForKeyboard:"))
+    private static let setBrightnessSelector = Selector(("setBrightness:forKeyboard:"))
+    private static let isAutoBrightnessSelector = Selector(("isAutoBrightnessEnabledForKeyboard:"))
+    private static let enableAutoBrightnessSelector = Selector(("enableAutoBrightness:forKeyboard:"))
+    private static let copyIDsSelector = Selector(("copyKeyboardBacklightIDs"))
+    private static let isBuiltInSelector = Selector(("isKeyboardBuiltIn:"))
 
     // MARK: - State
 
@@ -44,34 +48,47 @@ final class KeyboardBrightnessAdapter: KeyboardBrightnessControlling {
     nonisolated(unsafe) private var frameworkHandle: UnsafeMutableRawPointer?
     nonisolated(unsafe) private var objcHandle: UnsafeMutableRawPointer?
 
+    private let msgSend: UnsafeMutableRawPointer?
     private let client: AnyObject?
+    private let keyboardID: UInt64
 
-    var isAvailable: Bool { client != nil }
+    var isAvailable: Bool { client != nil && msgSend != nil }
 
     // MARK: - Init
 
     init() {
-        // Resolve objc_msgSend from libobjc so we can cast it to fixed-arity
-        // function pointers (Swift 6 disallows calling it as a variadic).
         objcHandle = dlopen(nil, RTLD_LAZY | RTLD_LOCAL)
-        guard let objcHandle else { client = nil; return }
-
         frameworkHandle = dlopen(Self.frameworkPath, RTLD_NOW)
-        guard let cls = NSClassFromString(Self.className) else {
+
+        guard let objcHandle,
+              let msgSend = dlsym(objcHandle, "objc_msgSend"),
+              frameworkHandle != nil,
+              let cls = NSClassFromString(Self.className)
+        else {
+            self.msgSend = nil
             client = nil
+            keyboardID = Self.fallbackKeyboardID
             return
         }
+        self.msgSend = msgSend
 
         // Alloc-init the client: [[KeyboardBrightnessClient alloc] init]
-        let allocSel = sel_registerName("alloc")
-        let initSel = sel_registerName("init")
-        let allocFn = Self.resolveSymbol(
-            from: objcHandle, name: "objc_msgSend", as: AllocFn.self
-        )!
-        let initFn = Self.resolveSymbol(
-            from: objcHandle, name: "objc_msgSend", as: InitFn.self
-        )!
-        client = initFn(allocFn(cls, allocSel), initSel)
+        let allocFn = unsafeBitCast(msgSend, to: AllocFn.self)
+        let initFn = unsafeBitCast(msgSend, to: InitFn.self)
+        let instance = initFn(allocFn(cls, Selector(("alloc"))), Selector(("init")))
+
+        // Fail closed unless the client actually implements the methods
+        // we call; a class existing is not enough.
+        guard let object = instance as? NSObject,
+              object.responds(to: Self.brightnessSelector),
+              object.responds(to: Self.setBrightnessSelector)
+        else {
+            client = nil
+            keyboardID = Self.fallbackKeyboardID
+            return
+        }
+        client = instance
+        keyboardID = Self.discoverKeyboardID(client: instance, msgSend: msgSend)
     }
 
     deinit {
@@ -79,17 +96,40 @@ final class KeyboardBrightnessAdapter: KeyboardBrightnessControlling {
         if let objcHandle { dlclose(objcHandle) }
     }
 
+    /// Prefer the built-in keyboard's ID from CoreBrightness; fall back
+    /// to the historical ID 1 when discovery is unavailable.
+    private static func discoverKeyboardID(
+        client: AnyObject,
+        msgSend: UnsafeMutableRawPointer
+    ) -> UInt64 {
+        guard let object = client as? NSObject,
+              object.responds(to: copyIDsSelector)
+        else {
+            return fallbackKeyboardID
+        }
+        let copyIDs = unsafeBitCast(msgSend, to: CopyIDsFn.self)
+        guard let ids = copyIDs(client, copyIDsSelector) as? [NSNumber],
+              !ids.isEmpty
+        else {
+            return fallbackKeyboardID
+        }
+        if object.responds(to: isBuiltInSelector) {
+            let isBuiltIn = unsafeBitCast(msgSend, to: BoolForIDFn.self)
+            for id in ids where isBuiltIn(client, isBuiltInSelector, id.uint64Value) {
+                return id.uint64Value
+            }
+        }
+        return ids[0].uint64Value
+    }
+
     // MARK: - Public API
 
     /// Current keyboard brightness, 0.0–1.0. Returns `nil` when unavailable
     /// or if the ObjC call returns a sentinel value.
     func currentBrightness() -> Float? {
-        guard let client, let objcHandle else { return nil }
-        let sel = sel_registerName("brightnessForKeyboard:")
-        let fn = Self.resolveSymbol(
-            from: objcHandle, name: "objc_msgSend", as: FloatForIntFn.self
-        )!
-        let value = fn(client, sel, Self.keyboardID)
+        guard let client, let msgSend else { return nil }
+        let fn = unsafeBitCast(msgSend, to: FloatForIDFn.self)
+        let value = fn(client, Self.brightnessSelector, keyboardID)
         // -1 or similar sentinel means "no data"; treat as unavailable
         guard value >= 0, value <= 1.1 else { return nil }
         return value
@@ -97,34 +137,32 @@ final class KeyboardBrightnessAdapter: KeyboardBrightnessControlling {
 
     /// Set keyboard brightness to a value between 0.0 (off) and 1.0 (max).
     func setBrightness(_ value: Float) {
-        guard let client, let objcHandle else { return }
-        let sel = sel_registerName("setBrightness:forKeyboard:")
-        let fn = Self.resolveSymbol(
-            from: objcHandle, name: "objc_msgSend", as: VoidFloatIntFn.self
-        )!
-        fn(client, sel, value, Self.keyboardID)
+        guard let client, let msgSend else { return }
+        let fn = unsafeBitCast(msgSend, to: VoidFloatIDFn.self)
+        fn(client, Self.setBrightnessSelector, value, keyboardID)
     }
 
-    /// Disable auto-brightness so ambient-light adjustments don't override
-    /// our zero setting.
-    func disableAutoBrightness() {
-        guard let client, let objcHandle else { return }
-        let sel = sel_registerName("enableAutoBrightness:forKeyboard:")
-        let fn = Self.resolveSymbol(
-            from: objcHandle, name: "objc_msgSend", as: VoidBoolIntFn.self
-        )!
-        fn(client, sel, false, Self.keyboardID)
+    /// Whether ambient-light auto-brightness is on, when the client
+    /// supports reporting it.
+    func isAutoBrightnessEnabled() -> Bool? {
+        guard let client, let msgSend,
+              (client as? NSObject)?.responds(to: Self.isAutoBrightnessSelector) == true
+        else {
+            return nil
+        }
+        let fn = unsafeBitCast(msgSend, to: BoolForIDFn.self)
+        return fn(client, Self.isAutoBrightnessSelector, keyboardID)
     }
 
-    // MARK: - Helpers
-
-    /// Resolve a symbol and cast it to the requested function type.
-    private static func resolveSymbol<Function>(
-        from handle: UnsafeMutableRawPointer,
-        name: String,
-        as type: Function.Type
-    ) -> Function? {
-        guard let sym = dlsym(handle, name) else { return nil }
-        return unsafeBitCast(sym, to: type)
+    /// Enable or disable auto-brightness so ambient-light adjustments
+    /// don't override the dimmed state, and restore it afterwards.
+    func setAutoBrightness(_ enabled: Bool) {
+        guard let client, let msgSend,
+              (client as? NSObject)?.responds(to: Self.enableAutoBrightnessSelector) == true
+        else {
+            return
+        }
+        let fn = unsafeBitCast(msgSend, to: VoidBoolIDFn.self)
+        fn(client, Self.enableAutoBrightnessSelector, enabled, keyboardID)
     }
 }

@@ -62,15 +62,54 @@ final class DisplayPolicyTests: XCTestCase {
         )
     }
 
+    func testPausedModeRestoresActiveSession() {
+        XCTAssertEqual(
+            decide(displays: [builtIn, external], sessionIsActive: true, mode: .pausedUntilUndock),
+            .restore(.automationPaused)
+        )
+    }
+
+    func testPausedModeStandsByWithoutSession() {
+        XCTAssertEqual(
+            decide(displays: [builtIn, external], mode: .pausedUntilUndock),
+            .standby
+        )
+    }
+
+    func testOffModeNeverActivates() {
+        XCTAssertEqual(
+            decide(displays: [builtIn, external], mode: .off),
+            .standby
+        )
+        XCTAssertEqual(
+            decide(displays: [builtIn, external], sessionIsActive: true, mode: .off),
+            .restore(.automationPaused)
+        )
+    }
+
+    func testHardwareOptInBlocksActivation() {
+        let decision = decide(
+            displays: [builtIn, external],
+            hardwareOptInRequired: true
+        )
+        guard case .unsupported = decision else {
+            return XCTFail("expected unsupported, got \(decision)")
+        }
+    }
+
     private func decide(
         displays: [DisplayRecord],
         capabilities: DisplayCapabilities = .init(softDisconnectAvailable: true, limitation: nil),
-        sessionIsActive: Bool = false
+        sessionIsActive: Bool = false,
+        mode: AutomationMode = .automatic,
+        hardwareOptInRequired: Bool = false
     ) -> AutomationDecision {
         policy.decision(
             inventory: .init(displays: displays),
             capabilities: capabilities,
-            sessionIsActive: sessionIsActive
+            sessionIsActive: sessionIsActive,
+            mode: mode,
+            hardwareOptInRequired: hardwareOptInRequired
         )
     }
 

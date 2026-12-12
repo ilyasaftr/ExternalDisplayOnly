@@ -7,7 +7,7 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         let backend = FakeMutationServicing()
         backend.stubSoftDisconnectAvailable = true
         let store = MemoryRecoveryStore(events: backend.events)
-        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
 
         try manager.applySoftDisconnect(builtIn: backend.builtIn)
 
@@ -47,12 +47,12 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         backend.stubSoftDisconnectAvailable = true
         backend.verifySoftDisconnectResult = false
         let store = MemoryRecoveryStore(events: backend.events)
-        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
 
         XCTAssertThrowsError(try manager.applySoftDisconnect(builtIn: backend.builtIn))
         XCTAssertEqual(
             backend.events.values,
-            ["capture", "save", "softDisconnect:1", "verifyDisconnect:1", "reconnect:1", "verifyReconnect:1", "clear"]
+            ["capture", "save", "softDisconnect:1", "verifyDisconnect:1", "verifyDisconnect:1", "verifyDisconnect:1", "reconnect:1", "verifyReconnect:1", "clear"]
         )
         XCTAssertFalse(manager.sessionIsActive)
         XCTAssertFalse(manager.hasPendingRecovery)
@@ -64,7 +64,7 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         backend.verifySoftDisconnectResult = false
         backend.verifyReconnectResult = false
         let store = MemoryRecoveryStore(events: backend.events)
-        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
 
         XCTAssertThrowsError(try manager.applySoftDisconnect(builtIn: backend.builtIn)) { error in
             guard case DisplayManagerError.restorationFailed = error else {
@@ -108,7 +108,7 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         backend.builtInIsActive = false
         let store = MemoryRecoveryStore(events: backend.events)
         try store.save(snapshot(for: backend.builtIn))
-        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
 
         XCTAssertTrue(manager.sessionIsActive)
         try manager.restore(reason: .interruptedSession)
@@ -124,7 +124,7 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         backend.rediscoverResult = backend.builtIn.runtimeID
         let store = MemoryRecoveryStore(events: backend.events)
         try store.save(snapshot(for: backend.builtIn))
-        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
 
         try manager.restore(reason: .noExternalDisplay)
 
@@ -138,7 +138,7 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         backend.includeBuiltInInInventory = false
         let store = MemoryRecoveryStore(events: backend.events)
         try store.save(snapshot(for: backend.builtIn))
-        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
 
         try manager.restore(reason: .noExternalDisplay)
 
@@ -152,7 +152,7 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         backend.verifyReconnectResult = false
         let store = MemoryRecoveryStore(events: backend.events)
         try store.save(snapshot(for: backend.builtIn))
-        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
 
         XCTAssertThrowsError(try manager.restore(reason: .noExternalDisplay))
         XCTAssertTrue(manager.sessionIsActive)
@@ -164,7 +164,7 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         let backend = FakeMutationServicing()
         let store = MemoryRecoveryStore(events: backend.events)
         try store.save(snapshot(for: backend.builtIn))
-        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
 
         try manager.restore(reason: .noExternalDisplay)
 
@@ -179,6 +179,22 @@ final class TransactionalDisplayManagerTests: XCTestCase {
             builtInLastRuntimeID: display.runtimeID
         )
     }
+
+    @MainActor
+    func testVerificationPollsUntilWindowServerSettles() throws {
+        let backend = FakeMutationServicing()
+        backend.stubSoftDisconnectAvailable = true
+        backend.verifySoftDisconnectQueue = [false, false, true]
+        let store = MemoryRecoveryStore(events: backend.events)
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
+
+        try manager.applySoftDisconnect(builtIn: backend.builtIn)
+
+        XCTAssertTrue(manager.sessionIsActive)
+        XCTAssertEqual(
+            backend.events.values.filter { $0 == "verifyDisconnect:1" }.count, 3
+        )
+    }
 }
 
 @MainActor
@@ -189,6 +205,7 @@ private final class FakeMutationServicing: DisplayMutationServicing {
     var includeBuiltInInInventory = true
     var verifySoftDisconnectResult = true
     var verifyReconnectResult = true
+    var verifySoftDisconnectQueue: [Bool] = []
     var rediscoverResult: UInt32?
 
     var softDisconnectAvailable: Bool { stubSoftDisconnectAvailable }
@@ -233,6 +250,9 @@ private final class FakeMutationServicing: DisplayMutationServicing {
 
     func verifySoftDisconnect(displayID: UInt32) -> Bool {
         events.values.append("verifyDisconnect:\(displayID)")
+        if !verifySoftDisconnectQueue.isEmpty {
+            return verifySoftDisconnectQueue.removeFirst()
+        }
         return verifySoftDisconnectResult
     }
 

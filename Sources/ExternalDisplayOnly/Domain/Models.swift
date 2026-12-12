@@ -68,6 +68,20 @@ enum RestoreReason: String, Codable, Equatable, Sendable {
     case noExternalDisplay
     case applicationTermination
     case interruptedSession
+    case automationPaused
+    case manual
+}
+
+/// How automation behaves when a qualifying external display is connected.
+enum AutomationMode: String, Codable, Equatable, Sendable {
+    /// Soft-disconnect the built-in display whenever a qualifying
+    /// external display is connected.
+    case automatic
+    /// Keep the built-in display on until the external display is
+    /// unplugged; the next dock returns to `automatic`.
+    case pausedUntilUndock
+    /// Never soft-disconnect.
+    case off
 }
 
 enum AutomationDecision: Equatable, Sendable {

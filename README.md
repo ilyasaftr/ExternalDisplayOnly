@@ -20,14 +20,15 @@ When you're docked to an external display, the built-in display and keyboard bac
 brew install --cask ilyasaftr/externaldisplayonly/external-display-only
 ```
 
-> **Requirements:** macOS 10.15 or later, Intel or Apple Silicon Mac with a built-in display and a wired external display (HDMI, DisplayPort, Thunderbolt, or USB-C).
+> **Requirements:** macOS 10.15 or later deployment target (hardware-tested on macOS 15 and 26, see [Docs/TESTING.md](Docs/TESTING.md)), Intel or Apple Silicon Mac with a built-in display and a wired external display (HDMI, DisplayPort, Thunderbolt, or USB-C).
 
 ## Features
 
 - **Soft-disconnects the built-in display** when a wired external display is plugged in. Windows move to the external display and the built-in panel goes dark.
-- **Restores automatically** when the external display is disconnected. Built-in display and keyboard backlight return to their previous state.
+- **Restores automatically** when the external display is disconnected. Built-in display and keyboard backlight return to their previous state. The display change is scoped to your login session, so logging out or restarting always brings the built-in display back, and transient failures retry automatically.
+- **Manual override** — need the built-in display while docked? Choose **Paused until undock** in the menu (or press ⌃⌥⌘P), turn automation **Off**, or use **Restore built-in display now** to reconnect it immediately in any state.
 - **Turns off the keyboard backlight** while the external display is active. Toggleable from the menu.
-- **Launch at Login** with optional **auto-quit when no external display is connected**. Saves RAM by quitting at login if you're not docked.
+- **Launch at Login** — optional; the app asks on first launch and respects changes you make in System Settings.
 
 ## Install
 
@@ -38,7 +39,7 @@ brew install --cask ilyasaftr/externaldisplayonly/external-display-only
 
 > **First launch?** The app is not notarized, so macOS may block it as an unidentified developer.
 >
-> **Option A:** Right-click the app in Applications, choose **Open**, then click **Open** again in the dialog.
+> **Option A:** Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the External Display Only message, then confirm. (On macOS 14 and earlier, right-click the app in Applications, choose **Open**, then click **Open** again in the dialog.)
 >
 > **Option B:** Clear the quarantine flag in Terminal, then open the app normally:
 >
@@ -48,7 +49,8 @@ brew install --cask ilyasaftr/externaldisplayonly/external-display-only
 
 ## Compatibility
 
-- **macOS 10.15 or later**, Intel and Apple Silicon (universal binary)
+- **macOS 10.15 or later** deployment target, Intel and Apple Silicon (universal binary); hardware-tested on macOS 15 and 26
+- On base M3 Macs, reconnecting the built-in display may require a restart, so the app asks for your approval before turning it off there
 - AirPlay, Sidecar, DisplayLink, and virtual displays are ignored. Only physical wired displays trigger automation.
 - On desktop Macs (Mac mini, Studio, Pro), keyboard backlight control is unavailable and shows "(unavailable)" in the menu
 

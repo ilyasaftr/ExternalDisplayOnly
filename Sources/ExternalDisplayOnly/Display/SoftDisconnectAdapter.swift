@@ -143,7 +143,8 @@ final class SoftDisconnectAdapter {
     // MARK: - Soft Disconnect
 
     /// Soft-disconnect a display: it becomes online but inactive.
-    /// Uses `kCGConfigurePermanently` so the state survives sleep/wake.
+    /// Session-scoped (see `configure`) so logout/reboot always
+    /// restores the built-in display.
     func disable(displayID: CGDirectDisplayID) throws {
         try configure(
             displayID: displayID,
@@ -167,7 +168,9 @@ final class SoftDisconnectAdapter {
 
     /// Shared driver for the configure transaction used by both `disable` and
     /// `enable`: begin a display configuration, apply the private-API change,
-    /// then complete it permanently.
+    /// then complete it for the current login session only. Session scope
+    /// means logout or reboot always restores the built-in display, even
+    /// if the app crashed, was deleted, or its recovery snapshot is lost.
     private func configure(
         displayID: CGDirectDisplayID,
         enabled: Bool,
@@ -195,7 +198,7 @@ final class SoftDisconnectAdapter {
             )
         }
 
-        let completeResult = CGCompleteDisplayConfiguration(config, .permanently)
+        let completeResult = CGCompleteDisplayConfiguration(config, .forSession)
         guard completeResult == .success else {
             // config is consumed by CGCompleteDisplayConfiguration even on failure — do not cancel.
             throw failure(

@@ -11,36 +11,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var coordinator: DisplayCoordinator?
     private var eventMonitor: DisplayEventMonitor?
     private var displayManager: TransactionalDisplayManager?
+    private var hotKeyManager: HotKeyManager?
     private var keyboardBrightness = KeyboardBrightnessPolicy(
         adapter: KeyboardBrightnessAdapter()
     )
     private var currentStatus: AutomationStatus = .starting
     private var loginItemError: String?
 
+    private var hardwareOptInRequired: Bool {
+        HardwareGate.currentRequiresOptIn && !preferencesStore.riskyHardwareOptIn
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         setUpMenuBar()
         configureLoginItemFromPreference()
         startDisplayObservation()
+        let hotKeyManager = HotKeyManager { [weak self] in
+            self?.togglePause()
+        }
+        hotKeyManager.register()
+        self.hotKeyManager = hotKeyManager
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard displayManager?.sessionIsActive == true else { return .terminateNow }
+        guard displayManager?.sessionIsActive == true else {
+            keyboardBrightness.restore()
+            return .terminateNow
+        }
         do {
             keyboardBrightness.restore()
             try displayManager?.restore(reason: .applicationTermination)
             return .terminateNow
         } catch {
-            update(status: .failed("Quit cancelled because restoration failed: \(error.localizedDescription)"), inventory: nil)
+            // Quit is cancelled; re-dim so the still-docked state is
+            // consistent.
+            if preferencesStore.dimKeyboard {
+                keyboardBrightness.dim()
+            }
+            update(
+                status: .failed(
+                    "Quit cancelled because restoration failed: \(error.localizedDescription)"
+                ),
+                inventory: nil
+            )
             showError(
                 title: "Built-in Display Could Not Be Restored",
-                message: "External Display Only will remain open so you can try Quit again. \(error.localizedDescription)"
+                message: "External Display Only will remain open so you can try Quit again. "
+                    + error.localizedDescription
             )
             return .terminateCancel
         }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        hotKeyManager?.unregister()
         eventMonitor?.stop()
     }
 
@@ -50,14 +75,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menuBuilder = MenuBuilder(
             statusMenuItem: statusItemController.statusMenuItem,
             statusDetailMenuItem: statusItemController.statusDetailMenuItem,
+            onSelectMode: { [weak self] mode in
+                self?.selectMode(mode)
+            },
+            onRestoreNow: { [weak self] in
+                self?.coordinator?.restoreNow()
+            },
+            onAllowHardware: { [weak self] in
+                self?.allowHardware()
+            },
             onToggleLaunchAtLogin: { [weak self] in
                 if #available(macOS 13.0, *) {
                     self?.toggleLaunchAtLogin()
-                }
-            },
-            onToggleAutoQuit: { [weak self] in
-                if #available(macOS 13.0, *) {
-                    self?.toggleAutoQuit()
                 }
             },
             onToggleDimKeyboard: { [weak self] in
@@ -70,22 +99,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.menuBuilder = menuBuilder
         statusItemController.setUp()
         statusItemController.attach(menu: menuBuilder.buildMenu())
+        menuBuilder.synchronizeMode(preferencesStore.automationMode)
+        menuBuilder.synchronizeHardwareOptIn(isVisible: hardwareOptInRequired)
     }
 
+    /// System Settings is the source of truth for the login item.
+    /// First launch asks; later external changes are respected instead
+    /// of being re-registered over.
     private func configureLoginItemFromPreference() {
-        if #available(macOS 13.0, *) {
-            let manager = LoginItemManager()
-            guard preferencesStore.launchAtLogin else {
-                synchronizeLaunchAtLoginState(with: manager)
-                return
+        defer { preferencesStore.hasCompletedFirstLaunch = true }
+        guard #available(macOS 13.0, *) else { return }
+        let manager = LoginItemManager()
+        switch manager.state {
+        case .enabled, .requiresApproval:
+            preferencesStore.launchAtLogin = true
+        case .disabled:
+            if !preferencesStore.hasCompletedFirstLaunch {
+                askAboutLaunchAtLogin(manager: manager)
+            } else if preferencesStore.launchAtLogin {
+                // Disabled in System Settings; respect it.
+                preferencesStore.launchAtLogin = false
             }
-            do {
-                try manager.setEnabled(true)
-                loginItemError = nil
-            } catch {
-                loginItemError = error.localizedDescription
-            }
-            synchronizeLaunchAtLoginState(with: manager)
+        case .unavailable:
+            break
+        }
+        synchronizeLaunchAtLoginState(with: manager)
+    }
+
+    @available(macOS 13.0, *)
+    private func askAboutLaunchAtLogin(manager: LoginItemManager) {
+        let alert = NSAlert()
+        alert.messageText = "Launch External Display Only at login?"
+        alert.informativeText = "The app can start automatically when you log in "
+            + "so docking just works. You can change this anytime from the menu."
+        alert.addButton(withTitle: "Launch at Login")
+        alert.addButton(withTitle: "Not Now")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try manager.setEnabled(true)
+            preferencesStore.launchAtLogin = true
+            loginItemError = nil
+        } catch {
+            loginItemError = error.localizedDescription
         }
     }
 
@@ -108,7 +163,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 try manager.restore(reason: .interruptedSession)
             } catch {
                 update(
-                    status: .failed("Interrupted-session recovery failed: \(error.localizedDescription)"),
+                    status: .failed(
+                        "Interrupted-session recovery failed: \(error.localizedDescription)"
+                    ),
                     inventory: nil
                 )
             }
@@ -116,6 +173,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         coordinator = DisplayCoordinator(
             manager: manager,
+            mode: preferencesStore.automationMode,
+            hardwareOptInRequired: hardwareOptInRequired,
+            modeDidChange: { [weak self] mode in
+                self?.preferencesStore.automationMode = mode
+                self?.menuBuilder?.synchronizeMode(mode)
+            },
             statusDidChange: { [weak self] status, inventory in
                 self?.update(status: status, inventory: inventory)
             }
@@ -126,26 +189,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         self.eventMonitor = eventMonitor
         coordinator?.start()
-
-        scheduleAutoQuitIfNeeded()
-    }
-
-    private func scheduleAutoQuitIfNeeded() {
-        // Only auto-quit when launched at login by launchd/SMAppService.
-        // A manual launch (Finder, Terminal, etc.) has a different parent.
-        guard getppid() == 1,
-              #available(macOS 13.0, *),
-              preferencesStore.advancedLaunchAtLogin
-        else { return }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-            guard let self, self.preferencesStore.advancedLaunchAtLogin else { return }
-            let externals = (try? self.displayManager?.currentInventory())?
-                .qualifyingExternals ?? []
-            if externals.isEmpty {
-                NSApp.terminate(nil)
-            }
-        }
     }
 
     // MARK: - Status updates
@@ -154,17 +197,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         currentStatus = status
         statusItemController.apply(status: status)
         synchronizeLaunchAtLoginState()
+        menuBuilder?.synchronizeHardwareOptIn(isVisible: hardwareOptInRequired)
         applyKeyboardBrightness()
         synchronizeDimKeyboardState()
     }
 
     private func applyKeyboardBrightness() {
-        if preferencesStore.dimKeyboard {
-            if case .softDisconnectActive = currentStatus {
-                keyboardBrightness.dim()
-            }
-        } else {
+        guard preferencesStore.dimKeyboard else {
             keyboardBrightness.restore()
+            return
+        }
+        switch currentStatus {
+        case .softDisconnectActive:
+            keyboardBrightness.dim()
+        case .builtInActive:
+            // Covers undock, pause/off, manual restore, and startup
+            // recovery of a state saved before a crash.
+            keyboardBrightness.restore()
+        case .starting, .restoring, .unsupported, .failed:
+            break
         }
     }
 
@@ -176,16 +227,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .unavailable: isUnavailable = true
         case .enabled, .disabled, .requiresApproval: isUnavailable = false
         }
-        let isEnabled = !isUnavailable && loginItemError == nil
-        let isChecked = state == .enabled
         menuBuilder?.synchronizeLaunchAtLogin(
-            isEnabled: isEnabled,
-            isChecked: isChecked
-        )
-        // Auto-quit only makes sense when Launch at Login is on.
-        menuBuilder?.synchronizeAutoQuit(
-            enabled: preferencesStore.advancedLaunchAtLogin,
-            isVisible: isChecked && isEnabled
+            isEnabled: !isUnavailable && loginItemError == nil,
+            isChecked: state == .enabled || state == .requiresApproval
         )
     }
 
@@ -205,32 +249,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Actions
 
+    private func selectMode(_ mode: AutomationMode) {
+        preferencesStore.automationMode = mode
+        menuBuilder?.synchronizeMode(mode)
+        coordinator?.setMode(mode)
+    }
+
+    private func togglePause() {
+        selectMode(
+            preferencesStore.automationMode == .pausedUntilUndock
+                ? .automatic
+                : .pausedUntilUndock
+        )
+    }
+
+    private func allowHardware() {
+        let alert = NSAlert()
+        alert.messageText = "Allow turning off the built-in display on this Mac?"
+        alert.informativeText = "On this Mac, turning the built-in display back on "
+            + "after it has been turned off may require a restart. "
+            + "External Display Only will not turn it off until you allow it."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Allow")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        preferencesStore.riskyHardwareOptIn = true
+        menuBuilder?.synchronizeHardwareOptIn(isVisible: false)
+        coordinator?.setHardwareOptInRequired(false)
+    }
+
+    @available(macOS 13.0, *)
     private func toggleLaunchAtLogin() {
-        if #available(macOS 13.0, *) {
-            let manager = LoginItemManager()
-            let desired = manager.state != .enabled
-            do {
-                try manager.setEnabled(desired)
-                preferencesStore.launchAtLogin = desired
-                loginItemError = nil
-            } catch {
-                loginItemError = error.localizedDescription
-                showError(title: "Launch at Login Could Not Be Changed", message: error.localizedDescription)
+        let manager = LoginItemManager()
+        if manager.state == .requiresApproval {
+            // The user must approve in System Settings; take them there.
+            if let url = URL(
+                string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"
+            ) {
+                NSWorkspace.shared.open(url)
             }
-            synchronizeLaunchAtLoginState(with: manager)
+            return
         }
+        let desired = manager.state != .enabled
+        do {
+            try manager.setEnabled(desired)
+            preferencesStore.launchAtLogin = desired
+            loginItemError = nil
+        } catch {
+            loginItemError = error.localizedDescription
+            showError(
+                title: "Launch at Login Could Not Be Changed",
+                message: error.localizedDescription
+            )
+        }
+        synchronizeLaunchAtLoginState(with: manager)
     }
 
     private func toggleDimKeyboard() {
         preferencesStore.dimKeyboard.toggle()
         synchronizeDimKeyboardState()
         applyKeyboardBrightness()
-    }
-
-    @available(macOS 13.0, *)
-    private func toggleAutoQuit() {
-        preferencesStore.advancedLaunchAtLogin.toggle()
-        synchronizeLaunchAtLoginState(with: LoginItemManager())
     }
 
     private func quit() {

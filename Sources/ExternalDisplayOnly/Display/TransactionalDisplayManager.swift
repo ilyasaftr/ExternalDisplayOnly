@@ -18,12 +18,35 @@ protocol DisplayMutationServicing: AnyObject {
 final class TransactionalDisplayManager: DisplayManaging {
     private let backend: DisplayMutationServicing
     private let recoveryStore: RecoveryStoring
+    private let verifyAttempts: Int
+    private let verifyDelay: TimeInterval
+    private let sleeper: (TimeInterval) -> Void
     private(set) var sessionIsActive: Bool
 
-    init(backend: DisplayMutationServicing, recoveryStore: RecoveryStoring) {
+    init(
+        backend: DisplayMutationServicing,
+        recoveryStore: RecoveryStoring,
+        verifyAttempts: Int = 20,
+        verifyDelay: TimeInterval = 0.05,
+        sleeper: @escaping (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) }
+    ) {
         self.backend = backend
         self.recoveryStore = recoveryStore
+        self.verifyAttempts = verifyAttempts
+        self.verifyDelay = verifyDelay
+        self.sleeper = sleeper
         sessionIsActive = (try? recoveryStore.load()) != nil
+    }
+
+    /// The window server can lag a configuration change, so poll the
+    /// expected state briefly instead of trusting a single check.
+    private func verify(_ check: () -> Bool) -> Bool {
+        let attempts = max(1, verifyAttempts)
+        for attempt in 0..<attempts {
+            if check() { return true }
+            if attempt < attempts - 1 { sleeper(verifyDelay) }
+        }
+        return false
     }
 
     var capabilities: DisplayCapabilities {
@@ -54,7 +77,7 @@ final class TransactionalDisplayManager: DisplayManaging {
 
         do {
             try backend.softDisconnectBuiltIn(builtIn.runtimeID)
-            guard backend.verifySoftDisconnect(displayID: builtIn.runtimeID) else {
+            guard verify({ backend.verifySoftDisconnect(displayID: builtIn.runtimeID) }) else {
                 throw DisplayManagerError.softDisconnectFailed(
                     "Display is still active after configuration."
                 )
@@ -72,7 +95,7 @@ final class TransactionalDisplayManager: DisplayManaging {
     private func rollbackSoftDisconnect(builtInID: UInt32, originalError: Error) throws {
         do {
             try backend.reconnectBuiltIn(builtInID)
-            guard backend.verifyReconnect(displayID: builtInID) else {
+            guard verify({ backend.verifyReconnect(displayID: builtInID) }) else {
                 throw DisplayManagerError.reconnectFailed(
                     "Display did not become active during rollback."
                 )
@@ -111,7 +134,7 @@ final class TransactionalDisplayManager: DisplayManaging {
         if let builtIn = inventoryBuiltIn {
             guard !builtIn.isActive else { return }
             try backend.reconnectBuiltIn(builtIn.runtimeID)
-            guard backend.verifyReconnect(displayID: builtIn.runtimeID) else {
+            guard verify({ backend.verifyReconnect(displayID: builtIn.runtimeID) }) else {
                 throw DisplayManagerError.reconnectFailed(
                     "Display \(builtIn.runtimeID) did not become active after reconnect."
                 )
@@ -120,7 +143,7 @@ final class TransactionalDisplayManager: DisplayManaging {
         }
 
         let reconnectedID = try backend.reconnectFromSnapshot(snapshot)
-        guard backend.verifyReconnect(displayID: reconnectedID) else {
+        guard verify({ backend.verifyReconnect(displayID: reconnectedID) }) else {
             throw DisplayManagerError.reconnectFailed(
                 "Display \(reconnectedID) did not become active after reconnect."
             )
