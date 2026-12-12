@@ -57,7 +57,7 @@ reviews:
     - path: "Docs/**"
       instructions: |
         Compatibility claims must match what has actually been
-        hardware-tested. Flag claims that run ahead of the testing
-        matrix in Docs/TESTING.md.
+        hardware-tested. Flag claims that run ahead of recorded
+        verification.
 chat:
   auto_reply: true
