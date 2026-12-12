@@ -86,7 +86,9 @@ struct KeyboardBrightnessPolicy {
            !adapter.setAutoBrightness(autoBrightnessEnabled) {
             // The setter is unsupported on this macOS; keep the
             // recovery record so a later launch can retry instead of
-            // silently dropping the saved setting.
+            // silently dropping the saved setting. Brightness was
+            // restored, so a later dim must re-apply.
+            appliedDim = false
             return
         }
         savedState = nil

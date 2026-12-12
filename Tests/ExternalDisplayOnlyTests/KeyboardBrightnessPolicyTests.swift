@@ -150,6 +150,19 @@ final class KeyboardBrightnessPolicyTests: XCTestCase {
         XCTAssertNotNil(store.state)
         XCTAssertTrue(policy.hasSavedState)
     }
+
+    func testDimAfterUnsupportedAutoBrightnessRestoreReapplies() {
+        let store = FakeKeyboardStateStore()
+        let adapter = FakeKeyboardBrightnessAdapter(current: 0.7, autoBrightness: true)
+        adapter.autoBrightnessSetterSupported = false
+        var policy = KeyboardBrightnessPolicy(adapter: adapter, store: store)
+
+        policy.dim()
+        policy.restore()
+        policy.dim()
+
+        XCTAssertEqual(adapter.setValues, [0.0, 0.7, 0.0])
+    }
 }
 
 // MARK: - Fakes

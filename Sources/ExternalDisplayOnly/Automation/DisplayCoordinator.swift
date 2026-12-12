@@ -79,8 +79,9 @@ final class DisplayCoordinator {
         do {
             statusDidChange(.restoring, try? manager.currentInventory())
             try manager.restore(reason: .manual)
+            let inventory = try manager.currentInventory()
             retryAttempt = 0
-            statusDidChange(.builtInActive("restored"), try manager.currentInventory())
+            statusDidChange(.builtInActive("restored"), inventory)
         } catch {
             statusDidChange(.failed(error.localizedDescription), nil)
             scheduleRetry(manualRestore: true)
