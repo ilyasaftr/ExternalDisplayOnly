@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class KeyboardBrightnessPolicyTests: XCTestCase {
     func testDimSavesAndZeros() {
-        let adapter = FakeKeyboardBrightnessAdapter(current: 0.75)
+        let adapter = FakeKeyboardBrightnessAdapter(current: 0.75, autoBrightness: true)
         var policy = KeyboardBrightnessPolicy(adapter: adapter, store: FakeKeyboardStateStore())
 
         policy.dim()
