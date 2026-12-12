@@ -1,8 +1,6 @@
-<p align="center"><img src="Config/AppIcon-source.jpg" width="128"></p>
+<p align="center"><img src="assets/banner.png" alt="External Display Only — built-in screen off, external display on"></p>
 
 # External Display Only
-
-**Use your MacBook with an external display. Built-in screen off, keyboard backlight dimmed.**
 
 When you're docked to an external display, the built-in display and keyboard backlight often stay lit for nothing. Those lights have a finite life: high-power white LEDs are often rated around 30,000 to 50,000 hours to 70% brightness (L70) in [U.S. Department of Energy data](http://large.stanford.edu/courses/2024/ph240/garcia-c2/docs/eere-sep09.pdf), so every idle hour shortens that lifespan for no reason. This app turns them off when you dock and restores them when you undock, so the hardware you actually look at stays brighter, longer.
 
