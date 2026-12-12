@@ -79,9 +79,10 @@ final class DisplayCoordinator {
         do {
             statusDidChange(.restoring, try? manager.currentInventory())
             try manager.restore(reason: .manual)
-            let inventory = try manager.currentInventory()
             retryAttempt = 0
-            statusDidChange(.builtInActive("restored"), inventory)
+            // Report the restore even if the inventory read fails, so
+            // keyboard backlight recovery is not held hostage to it.
+            statusDidChange(.builtInActive("restored"), try? manager.currentInventory())
         } catch {
             statusDidChange(.failed(error.localizedDescription), nil)
             scheduleRetry(manualRestore: true)
@@ -177,7 +178,7 @@ final class DisplayCoordinator {
         case let .restore(reason):
             statusDidChange(.restoring, inventory)
             try manager.restore(reason: reason)
-            statusDidChange(.builtInActive("restored"), try manager.currentInventory())
+            statusDidChange(.builtInActive("restored"), try? manager.currentInventory())
         case .activateSoftDisconnect:
             guard let builtIn = inventory.builtIn else {
                 throw DisplayManagerError.noBuiltInDisplay
