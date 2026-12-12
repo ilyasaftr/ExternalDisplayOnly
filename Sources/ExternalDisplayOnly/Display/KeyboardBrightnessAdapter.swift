@@ -156,13 +156,15 @@ final class KeyboardBrightnessAdapter: KeyboardBrightnessControlling {
 
     /// Enable or disable auto-brightness so ambient-light adjustments
     /// don't override the dimmed state, and restore it afterwards.
-    func setAutoBrightness(_ enabled: Bool) {
+    @discardableResult
+    func setAutoBrightness(_ enabled: Bool) -> Bool {
         guard let client, let msgSend,
               (client as? NSObject)?.responds(to: Self.enableAutoBrightnessSelector) == true
         else {
-            return
+            return false
         }
         let fn = unsafeBitCast(msgSend, to: VoidBoolIDFn.self)
         fn(client, Self.enableAutoBrightnessSelector, enabled, keyboardID)
+        return true
     }
 }

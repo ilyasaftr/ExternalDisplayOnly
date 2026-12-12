@@ -7,7 +7,7 @@ protocol KeyboardBrightnessControlling: AnyObject {
     func currentBrightness() -> Float?
     func setBrightness(_ value: Float)
     func isAutoBrightnessEnabled() -> Bool?
-    func setAutoBrightness(_ enabled: Bool)
+    @discardableResult func setAutoBrightness(_ enabled: Bool) -> Bool
 }
 
 /// Save-and-zero keyboard brightness when an external display takes over,
@@ -82,8 +82,12 @@ struct KeyboardBrightnessPolicy {
         // a later launch can still restore the original settings.
         guard adapter.isAvailable else { return }
         adapter.setBrightness(state.brightness)
-        if let autoBrightnessEnabled = state.autoBrightnessEnabled {
-            adapter.setAutoBrightness(autoBrightnessEnabled)
+        if let autoBrightnessEnabled = state.autoBrightnessEnabled,
+           !adapter.setAutoBrightness(autoBrightnessEnabled) {
+            // The setter is unsupported on this macOS; keep the
+            // recovery record so a later launch can retry instead of
+            // silently dropping the saved setting.
+            return
         }
         savedState = nil
         appliedDim = false

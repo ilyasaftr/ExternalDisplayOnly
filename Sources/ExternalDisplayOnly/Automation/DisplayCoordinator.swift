@@ -57,6 +57,14 @@ final class DisplayCoordinator {
     /// Manual escape hatch, available in every state including Error:
     /// reconnect the built-in display now.
     func restoreNow() {
+        // Each user action gets a fresh retry budget; the retry
+        // timer calls performManualRestore() directly so it does not
+        // reset its own budget.
+        retryAttempt = 0
+        performManualRestore()
+    }
+
+    private func performManualRestore() {
         pendingReconciliation?.cancel()
         pendingReconciliation = nil
         pendingRetry?.cancel()
@@ -146,7 +154,7 @@ final class DisplayCoordinator {
                 // reconciliation would decide standby while docked and
                 // silently drop the request.
                 if manualRestore {
-                    self?.restoreNow()
+                    self?.performManualRestore()
                 } else {
                     self?.reconcileNow()
                 }

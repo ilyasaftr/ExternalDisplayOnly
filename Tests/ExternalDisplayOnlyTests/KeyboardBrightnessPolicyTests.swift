@@ -136,6 +136,20 @@ final class KeyboardBrightnessPolicyTests: XCTestCase {
         XCTAssertNotNil(store.state)
         XCTAssertTrue(policy.hasSavedState)
     }
+
+    func testRestoreKeepsRecordWhenAutoBrightnessSetterUnsupported() {
+        let store = FakeKeyboardStateStore()
+        store.state = KeyboardBacklightState(brightness: 0.7, autoBrightnessEnabled: true)
+        let adapter = FakeKeyboardBrightnessAdapter(current: 0.0, autoBrightness: false)
+        adapter.autoBrightnessSetterSupported = false
+        var policy = KeyboardBrightnessPolicy(adapter: adapter, store: store)
+
+        policy.restore()
+
+        XCTAssertEqual(adapter.setValues, [0.7])
+        XCTAssertNotNil(store.state)
+        XCTAssertTrue(policy.hasSavedState)
+    }
 }
 
 // MARK: - Fakes
@@ -175,8 +189,13 @@ private final class FakeKeyboardBrightnessAdapter: KeyboardBrightnessControlling
         stubAutoBrightness
     }
 
-    func setAutoBrightness(_ enabled: Bool) {
+    var autoBrightnessSetterSupported = true
+
+    @discardableResult
+    func setAutoBrightness(_ enabled: Bool) -> Bool {
+        guard autoBrightnessSetterSupported else { return false }
         autoBrightnessValues.append(enabled)
+        return true
     }
 }
 

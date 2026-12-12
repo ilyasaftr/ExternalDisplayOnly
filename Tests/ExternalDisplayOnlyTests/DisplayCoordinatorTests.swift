@@ -133,13 +133,7 @@ final class DisplayCoordinatorTests: XCTestCase {
         coordinator.reconcileNow()
         XCTAssertEqual(manager.restoreCalls, [.noExternalDisplay])
 
-        let recovered = expectation(description: "retry restores")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            if manager.restoreCalls.count == 2 {
-                recovered.fulfill()
-            }
-        }
-        wait(for: [recovered], timeout: 2)
+        waitUntil { manager.restoreCalls.count == 2 }
         XCTAssertEqual(statuses.values.last, .builtInActive("restored"))
     }
 
@@ -176,15 +170,29 @@ final class DisplayCoordinatorTests: XCTestCase {
         coordinator.restoreNow()
         XCTAssertEqual(manager.restoreCalls, [.manual])
 
-        let recovered = expectation(description: "manual restore retry")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            if manager.restoreCalls.count == 2 {
-                recovered.fulfill()
-            }
-        }
-        wait(for: [recovered], timeout: 2)
+        waitUntil { manager.restoreCalls.count == 2 }
         XCTAssertEqual(manager.restoreCalls, [.manual, .manual])
         XCTAssertEqual(statuses.values.last, .builtInActive("restored"))
+    }
+
+    /// Polls a condition on the main run loop instead of checking
+    /// once after a fixed delay.
+    private func waitUntil(
+        timeout: TimeInterval = 2,
+        condition: @escaping () -> Bool
+    ) {
+        let done = expectation(description: "condition met")
+        func check(deadline: Date) {
+            if condition() {
+                done.fulfill()
+            } else if Date() < deadline {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    check(deadline: deadline)
+                }
+            }
+        }
+        check(deadline: Date().addingTimeInterval(timeout))
+        wait(for: [done], timeout: timeout + 1)
     }
 
     private func makeCoordinator(

@@ -158,6 +158,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         displayManager = manager
 
+        if !manager.hasPendingRecovery {
+            // A keyboard recovery record can outlive the display
+            // snapshot (crash between clearing it and reporting the
+            // restore). It belongs to no live session, so restore it.
+            keyboardBrightness.restore()
+        }
         if manager.hasPendingRecovery {
             do {
                 try manager.restore(reason: .interruptedSession)
