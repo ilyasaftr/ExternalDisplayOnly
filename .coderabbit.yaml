@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+tone_instructions: >-
+  Be brief and direct. Comment only on bugs, logic errors, security issues,
+  data loss, and unsafe display state transitions. Skip style, naming, and
+  formatting.
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  poem: false
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!assets/**"
+    - "!Config/AppIcon.icns"
+    - "!Config/AppIcon-source.jpg"
+  path_instructions:
+    - path: "Sources/**/*.swift"
+      instructions: |
+        This app soft-disconnects the MacBook built-in display through
+        private CoreGraphics/SkyLight/CoreDisplay/CoreBrightness APIs.
+        Private symbols must stay runtime-resolved via dlopen/dlsym and
+        fail closed: a missing symbol means Unavailable, never a crash
+        and never a hardware mutation. Flag any change that could
+        disable the only active display, mutate before the recovery
+        snapshot is persisted, or leave the built-in display or
+        keyboard backlight unrestored on quit, undock, crash, or error.
+    - path: "Sources/ExternalDisplayOnly/Display/DisplayClassifier.swift"
+      instructions: |
+        Classification must fail closed: unknown or uncertain displays
+        must not trigger automation. AirPlay, Sidecar, DisplayLink, and
+        virtual displays are ignored by default.
+    - path: "Tests/**/*.swift"
+      instructions: |
+        Check that new behavior has tests, especially display policy,
+        coordinator transitions, transactional rollback/recovery, and
+        keyboard brightness save/restore. Tests use fakes; no test may
+        touch real display hardware.
+    - path: "Scripts/**"
+      instructions: |
+        Build and packaging scripts run on user machines and in CI.
+        Flag unsafe rm paths, unquoted variables, signing changes that
+        weaken verification, and version mismatches between Info.plist,
+        tags, and the Homebrew cask.
+    - path: ".github/workflows/**"
+      instructions: |
+        Keep workflow permissions least-privilege. Flag any job that
+        gains write access it does not need, and unpinned or
+        unverified third-party actions.
+    - path: "Sources/ExternalDisplayOnly/Resources/Localizable.xcstrings"
+      instructions: |
+        Every user-facing string must exist in all locales. Flag new
+        keys missing localizations; do not judge translation quality.
+    - path: "Docs/**"
+      instructions: |
+        Compatibility claims must match what has actually been
+        hardware-tested. Flag claims that run ahead of the testing
+        matrix in Docs/TESTING.md.
+chat:
+  auto_reply: true
