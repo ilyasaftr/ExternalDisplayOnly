@@ -10,6 +10,6 @@ swift build -c release --arch arm64
 
 APP="$ROOT/dist/External Display Only.app"
 test -x "$APP/Contents/MacOS/ExternalDisplayOnly"
-test "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" = "15.0"
+test "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" = "10.15"
 test "$(plutil -extract LSUIElement raw "$APP/Contents/Info.plist")" = "true"
 echo "Validation complete. Hardware hot-plug testing is still required."

@@ -20,17 +20,27 @@ final class PreferencesStoreTests: XCTestCase {
     }
 
     @MainActor
-    func testDefaultsEnableLaunchAtLogin() {
+    func testLaunchAtLoginDefaultsOff() {
         let store = PreferencesStore(defaults: defaults)
-        XCTAssertTrue(store.launchAtLogin)
+        XCTAssertFalse(store.launchAtLogin)
+    }
+
+    @MainActor
+    func testAutomationModeDefaultsToAutomaticAndPersists() {
+        let first = PreferencesStore(defaults: defaults)
+        XCTAssertEqual(first.automationMode, .automatic)
+        first.automationMode = .pausedUntilUndock
+
+        let second = PreferencesStore(defaults: defaults)
+        XCTAssertEqual(second.automationMode, .pausedUntilUndock)
     }
 
     @MainActor
     func testLaunchAtLoginPersistsAcrossStoreInstances() {
         let first = PreferencesStore(defaults: defaults)
-        first.launchAtLogin = false
+        first.launchAtLogin = true
 
         let second = PreferencesStore(defaults: defaults)
-        XCTAssertFalse(second.launchAtLogin)
+        XCTAssertTrue(second.launchAtLogin)
     }
 }

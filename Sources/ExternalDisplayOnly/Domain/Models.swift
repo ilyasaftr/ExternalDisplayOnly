@@ -68,6 +68,20 @@ enum RestoreReason: String, Codable, Equatable, Sendable {
     case noExternalDisplay
     case applicationTermination
     case interruptedSession
+    case automationPaused
+    case manual
+}
+
+/// How automation behaves when a qualifying external display is connected.
+enum AutomationMode: String, Codable, Equatable, Sendable {
+    /// Soft-disconnect the built-in display whenever a qualifying
+    /// external display is connected.
+    case automatic
+    /// Keep the built-in display on until the external display is
+    /// unplugged; the next dock returns to `automatic`.
+    case pausedUntilUndock
+    /// Never soft-disconnect.
+    case off
 }
 
 enum AutomationDecision: Equatable, Sendable {
@@ -109,7 +123,11 @@ enum StatusIndicator: Equatable, Sendable {
 }
 
 struct DisplaySessionSnapshot: Codable, Equatable, Sendable {
-    static let currentSchemaVersion = 3
+    /// Schema 4 snapshots were created with a session-scoped display
+    /// configuration. Schema 3 snapshots come from versions that used
+    /// a permanent configuration, so restoring one must also repair
+    /// the permanent baseline.
+    static let currentSchemaVersion = 4
 
     let schemaVersion: Int
     let createdAt: Date
@@ -117,13 +135,23 @@ struct DisplaySessionSnapshot: Codable, Equatable, Sendable {
     let builtInLastRuntimeID: UInt32
 
     init(
+        schemaVersion: Int = DisplaySessionSnapshot.currentSchemaVersion,
         createdAt: Date = Date(),
         builtInIdentity: DisplayIdentity,
         builtInLastRuntimeID: UInt32
     ) {
-        schemaVersion = Self.currentSchemaVersion
+        self.schemaVersion = schemaVersion
         self.createdAt = createdAt
         self.builtInIdentity = builtInIdentity
         self.builtInLastRuntimeID = builtInLastRuntimeID
     }
+}
+
+/// Scope of a display configuration change.
+enum DisplayConfigurationScope: Equatable, Sendable {
+    /// Current login session only; logout/reboot reverts it.
+    case session
+    /// Written to the permanent configuration. Only used to repair
+    /// state left by versions that disabled the display permanently.
+    case permanent
 }

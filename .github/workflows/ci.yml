@@ -44,7 +44,7 @@ jobs:
             swiftpm-${{ runner.os }}-${{ runner.arch }}-
       - name: Build and package
         run: |
-          ./Scripts/build-app.sh
+          ./Scripts/validate.sh
           APP="dist/External Display Only.app"
           test -x "$APP/Contents/MacOS/ExternalDisplayOnly"
           plutil -lint "$APP/Contents/Info.plist"

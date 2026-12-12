@@ -1,18 +1,27 @@
 import AppKit
 
-/// Builds and owns the status menu: status rows, Launch at Login items,
-/// Dim Keyboard, the display diagnostics submenu, and Quit. Behavior
-/// beyond menu layout is delegated through closures so this type only
-/// knows how to arrange menu items.
+/// Builds and owns the status menu: status rows, automation mode,
+/// manual restore, hardware opt-in, Launch at Login, Dim Keyboard,
+/// and Quit. Behavior beyond menu layout is delegated through closures
+/// so this type only knows how to arrange menu items.
 @MainActor
 final class MenuBuilder {
     // MARK: - Constants
 
+    private static let automaticTitle = NSLocalizedString("Automatic", comment: "")
+    private static let pausedTitle = NSLocalizedString("Paused until undock", comment: "")
+    private static let offTitle = NSLocalizedString("Off", comment: "")
+    private static let restoreNowTitle = NSLocalizedString(
+        "Restore built-in display now", comment: ""
+    )
+    private static let allowHardwareTitle = NSLocalizedString(
+        "Allow on this Mac…", comment: ""
+    )
     private static let launchAtLoginTitle = NSLocalizedString("Launch at Login", comment: "")
-    private static let launchAtLoginEnabledTitle = NSLocalizedString("Enabled", comment: "")
-    private static let launchAtLoginAutoQuitTitle = NSLocalizedString("Auto-quit when no external display", comment: "")
     private static let dimKeyboardTitle = NSLocalizedString("Turn off keyboard backlight", comment: "")
-    private static let dimKeyboardUnavailableTitle = NSLocalizedString("Turn off keyboard backlight (unavailable)", comment: "")
+    private static let dimKeyboardUnavailableTitle = NSLocalizedString(
+        "Turn off keyboard backlight (unavailable)", comment: ""
+    )
     private static let quitTitle = NSLocalizedString("Quit", comment: "")
     private static let donateTitle = NSLocalizedString("♥ Donate", comment: "")
     private static let donateURL = URL(
@@ -25,45 +34,57 @@ final class MenuBuilder {
     private let statusMenuItem: NSMenuItem
     private let statusDetailMenuItem: NSMenuItem
 
-    private let launchAtLoginEnabledItem = NSMenuItem(
-        title: MenuBuilder.launchAtLoginTitle,
-        action: nil,
-        keyEquivalent: ""
+    private let automaticItem = NSMenuItem(
+        title: MenuBuilder.automaticTitle, action: nil, keyEquivalent: ""
     )
-    private let launchAtLoginAutoQuitItem = NSMenuItem(
-        title: MenuBuilder.launchAtLoginAutoQuitTitle,
-        action: nil,
-        keyEquivalent: ""
+    private let pausedItem = NSMenuItem(
+        title: MenuBuilder.pausedTitle, action: nil, keyEquivalent: "p"
+    )
+    private let offItem = NSMenuItem(
+        title: MenuBuilder.offTitle, action: nil, keyEquivalent: ""
+    )
+    private let restoreNowItem = NSMenuItem(
+        title: MenuBuilder.restoreNowTitle, action: nil, keyEquivalent: ""
+    )
+    private let allowHardwareItem = NSMenuItem(
+        title: MenuBuilder.allowHardwareTitle, action: nil, keyEquivalent: ""
+    )
+    private let launchAtLoginItem = NSMenuItem(
+        title: MenuBuilder.launchAtLoginTitle, action: nil, keyEquivalent: ""
     )
     private let dimKeyboardMenuItem = NSMenuItem(
-        title: MenuBuilder.dimKeyboardTitle,
-        action: nil,
-        keyEquivalent: ""
+        title: MenuBuilder.dimKeyboardTitle, action: nil, keyEquivalent: ""
     )
+
+    private let onSelectMode: (AutomationMode) -> Void
+    private let onRestoreNow: () -> Void
+    private let onAllowHardware: () -> Void
     private let onToggleLaunchAtLogin: () -> Void
-    private let onToggleAutoQuit: () -> Void
     private let onToggleDimKeyboard: () -> Void
     private let onQuit: () -> Void
 
     init(
         statusMenuItem: NSMenuItem,
         statusDetailMenuItem: NSMenuItem,
+        onSelectMode: @escaping (AutomationMode) -> Void,
+        onRestoreNow: @escaping () -> Void,
+        onAllowHardware: @escaping () -> Void,
         onToggleLaunchAtLogin: @escaping () -> Void,
-        onToggleAutoQuit: @escaping () -> Void,
         onToggleDimKeyboard: @escaping () -> Void,
         onQuit: @escaping () -> Void
     ) {
         self.statusMenuItem = statusMenuItem
         self.statusDetailMenuItem = statusDetailMenuItem
+        self.onSelectMode = onSelectMode
+        self.onRestoreNow = onRestoreNow
+        self.onAllowHardware = onAllowHardware
         self.onToggleLaunchAtLogin = onToggleLaunchAtLogin
-        self.onToggleAutoQuit = onToggleAutoQuit
         self.onToggleDimKeyboard = onToggleDimKeyboard
         self.onQuit = onQuit
     }
 
-    /// Assemble the full menu (status rows, launch-at-login items, dim
-    /// keyboard, diagnostics, quit) and return it for attachment.
-    /// Launch at Login items are only added on macOS 13+ (SMAppService).
+    /// Assemble the full menu and return it for attachment.
+    /// Launch at Login is only added on macOS 13+ (SMAppService).
     func buildMenu() -> NSMenu {
         statusMenuItem.isEnabled = true
         statusMenuItem.action = nil
@@ -74,15 +95,34 @@ final class MenuBuilder {
         menu.addItem(statusDetailMenuItem)
         menu.addItem(.separator())
 
-        if #available(macOS 13.0, *) {
-            launchAtLoginEnabledItem.target = self
-            launchAtLoginEnabledItem.action = #selector(toggleLaunchAtLogin)
-            menu.addItem(launchAtLoginEnabledItem)
+        automaticItem.target = self
+        automaticItem.action = #selector(selectAutomatic)
+        menu.addItem(automaticItem)
 
-            launchAtLoginAutoQuitItem.target = self
-            launchAtLoginAutoQuitItem.action = #selector(toggleAutoQuit)
-            menu.addItem(launchAtLoginAutoQuitItem)
-            menu.addItem(.separator())
+        pausedItem.target = self
+        pausedItem.action = #selector(selectPaused)
+        pausedItem.keyEquivalentModifierMask = [.control, .option, .command]
+        menu.addItem(pausedItem)
+
+        offItem.target = self
+        offItem.action = #selector(selectOff)
+        menu.addItem(offItem)
+        menu.addItem(.separator())
+
+        restoreNowItem.target = self
+        restoreNowItem.action = #selector(restoreNow)
+        menu.addItem(restoreNowItem)
+
+        allowHardwareItem.target = self
+        allowHardwareItem.action = #selector(allowHardware)
+        allowHardwareItem.isHidden = true
+        menu.addItem(allowHardwareItem)
+        menu.addItem(.separator())
+
+        if #available(macOS 13.0, *) {
+            launchAtLoginItem.target = self
+            launchAtLoginItem.action = #selector(toggleLaunchAtLogin)
+            menu.addItem(launchAtLoginItem)
         }
 
         dimKeyboardMenuItem.target = self
@@ -110,27 +150,30 @@ final class MenuBuilder {
         menu.addItem(versionItem)
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: Self.quitTitle, action: #selector(quit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(
+            title: Self.quitTitle, action: #selector(quit), keyEquivalent: "q"
+        )
         quitItem.target = self
         menu.addItem(quitItem)
         return menu
+    }
+
+    func synchronizeMode(_ mode: AutomationMode) {
+        automaticItem.state = mode == .automatic ? .on : .off
+        pausedItem.state = mode == .pausedUntilUndock ? .on : .off
+        offItem.state = mode == .off ? .on : .off
+    }
+
+    func synchronizeHardwareOptIn(isVisible: Bool) {
+        allowHardwareItem.isHidden = !isVisible
     }
 
     /// Reflect the Launch at Login toggle state. No-op on macOS < 13
     /// (the item was never added).
     func synchronizeLaunchAtLogin(isEnabled: Bool, isChecked: Bool) {
         guard #available(macOS 13.0, *) else { return }
-        launchAtLoginEnabledItem.state = isChecked ? .on : .off
-        launchAtLoginEnabledItem.isEnabled = isEnabled
-    }
-
-    /// Reflect the auto-quit toggle state. No-op on macOS < 13.
-    /// The item is hidden when Launch at Login is off.
-    func synchronizeAutoQuit(enabled: Bool, isVisible: Bool) {
-        guard #available(macOS 13.0, *) else { return }
-        launchAtLoginAutoQuitItem.state = enabled ? .on : .off
-        launchAtLoginAutoQuitItem.isEnabled = true
-        launchAtLoginAutoQuitItem.isHidden = !isVisible
+        launchAtLoginItem.state = isChecked ? .on : .off
+        launchAtLoginItem.isEnabled = isEnabled
     }
 
     /// Reflect the Dim Keyboard toggle state. When the hardware has no
@@ -147,21 +190,14 @@ final class MenuBuilder {
         }
     }
 
-    @objc private func toggleLaunchAtLogin() {
-        onToggleLaunchAtLogin()
-    }
-
-    @objc private func toggleAutoQuit() {
-        onToggleAutoQuit()
-    }
-
-    @objc private func toggleDimKeyboard() {
-        onToggleDimKeyboard()
-    }
-
-    @objc private func quit() {
-        onQuit()
-    }
+    @objc private func selectAutomatic() { onSelectMode(.automatic) }
+    @objc private func selectPaused() { onSelectMode(.pausedUntilUndock) }
+    @objc private func selectOff() { onSelectMode(.off) }
+    @objc private func restoreNow() { onRestoreNow() }
+    @objc private func allowHardware() { onAllowHardware() }
+    @objc private func toggleLaunchAtLogin() { onToggleLaunchAtLogin() }
+    @objc private func toggleDimKeyboard() { onToggleDimKeyboard() }
+    @objc private func quit() { onQuit() }
 
     @objc private func openDonate() {
         NSWorkspace.shared.open(Self.donateURL)

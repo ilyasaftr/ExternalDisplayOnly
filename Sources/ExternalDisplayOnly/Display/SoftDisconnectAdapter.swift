@@ -143,22 +143,30 @@ final class SoftDisconnectAdapter {
     // MARK: - Soft Disconnect
 
     /// Soft-disconnect a display: it becomes online but inactive.
-    /// Uses `kCGConfigurePermanently` so the state survives sleep/wake.
+    /// Session-scoped (see `configure`) so logout/reboot always
+    /// restores the built-in display.
     func disable(displayID: CGDirectDisplayID) throws {
         try configure(
             displayID: displayID,
             enabled: false,
+            scope: .session,
             symbolName: "CGSConfigureDisplayEnabled",
             unavailableError: .softDisconnectUnavailable,
             failure: DisplayManagerError.softDisconnectFailed
         )
     }
 
-    /// Re-enable a soft-disconnected display.
-    func enable(displayID: CGDirectDisplayID) throws {
+    /// Re-enable a soft-disconnected display. Session-scoped, except
+    /// when repairing a permanent configuration left by an older
+    /// version.
+    func enable(
+        displayID: CGDirectDisplayID,
+        scope: DisplayConfigurationScope = .session
+    ) throws {
         try configure(
             displayID: displayID,
             enabled: true,
+            scope: scope,
             symbolName: "CGSConfigureDisplayEnabled",
             unavailableError: .reconnectFailed("CGSConfigureDisplayEnabled symbol is unavailable."),
             failure: DisplayManagerError.reconnectFailed
@@ -167,10 +175,13 @@ final class SoftDisconnectAdapter {
 
     /// Shared driver for the configure transaction used by both `disable` and
     /// `enable`: begin a display configuration, apply the private-API change,
-    /// then complete it permanently.
+    /// then complete it for the current login session only. Session scope
+    /// means logout or reboot always restores the built-in display, even
+    /// if the app crashed, was deleted, or its recovery snapshot is lost.
     private func configure(
         displayID: CGDirectDisplayID,
         enabled: Bool,
+        scope: DisplayConfigurationScope,
         symbolName: String,
         unavailableError: DisplayManagerError,
         failure: (String) -> DisplayManagerError
@@ -195,7 +206,10 @@ final class SoftDisconnectAdapter {
             )
         }
 
-        let completeResult = CGCompleteDisplayConfiguration(config, .permanently)
+        let completeResult = CGCompleteDisplayConfiguration(
+            config,
+            scope == .permanent ? .permanently : .forSession
+        )
         guard completeResult == .success else {
             // config is consumed by CGCompleteDisplayConfiguration even on failure — do not cancel.
             throw failure(
