@@ -143,6 +143,50 @@ final class DisplayCoordinatorTests: XCTestCase {
         XCTAssertEqual(statuses.values.last, .builtInActive("restored"))
     }
 
+    func testManualRestorePausesAutomationWhileDocked() {
+        let manager = FakeDisplayManager(inventory: inventoryWithExternal)
+        manager.stubSessionIsActive = true
+        manager.stubCapabilities = .init(softDisconnectAvailable: true, limitation: nil)
+        let statuses = StatusLog()
+        var modeChanges: [AutomationMode] = []
+        let coordinator = DisplayCoordinator(
+            manager: manager,
+            modeDidChange: { modeChanges.append($0) },
+            statusDidChange: { status, _ in statuses.values.append(status) }
+        )
+
+        coordinator.restoreNow()
+        coordinator.reconcileNow()
+
+        XCTAssertEqual(modeChanges, [.pausedUntilUndock])
+        XCTAssertEqual(manager.applySoftDisconnectCalls, [])
+    }
+
+    func testFailedManualRestoreRetriesRestoreWhileDocked() {
+        let manager = FakeDisplayManager(inventory: inventoryWithExternal)
+        manager.stubSessionIsActive = true
+        manager.restoreFailuresRemaining = 1
+        let statuses = StatusLog()
+        let coordinator = DisplayCoordinator(
+            manager: manager,
+            retryDelays: [0.05],
+            statusDidChange: { status, _ in statuses.values.append(status) }
+        )
+
+        coordinator.restoreNow()
+        XCTAssertEqual(manager.restoreCalls, [.manual])
+
+        let recovered = expectation(description: "manual restore retry")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            if manager.restoreCalls.count == 2 {
+                recovered.fulfill()
+            }
+        }
+        wait(for: [recovered], timeout: 2)
+        XCTAssertEqual(manager.restoreCalls, [.manual, .manual])
+        XCTAssertEqual(statuses.values.last, .builtInActive("restored"))
+    }
+
     private func makeCoordinator(
         manager: FakeDisplayManager,
         statuses: StatusLog

@@ -173,6 +173,26 @@ final class TransactionalDisplayManagerTests: XCTestCase {
         XCTAssertFalse(manager.sessionIsActive)
     }
 
+    @MainActor
+    func testLegacySnapshotReconnectsPermanently() throws {
+        let backend = FakeMutationServicing()
+        backend.builtInIsActive = false
+        let store = MemoryRecoveryStore(events: backend.events)
+        try store.save(
+            DisplaySessionSnapshot(
+                schemaVersion: 3,
+                builtInIdentity: backend.builtIn.identity,
+                builtInLastRuntimeID: backend.builtIn.runtimeID
+            )
+        )
+        let manager = TransactionalDisplayManager(backend: backend, recoveryStore: store, verifyAttempts: 3, sleeper: { _ in })
+
+        try manager.restore(reason: .interruptedSession)
+
+        XCTAssertTrue(backend.events.values.contains("reconnectPermanent:1"))
+        XCTAssertFalse(manager.sessionIsActive)
+    }
+
     private func snapshot(for display: DisplayRecord) -> DisplaySessionSnapshot {
         DisplaySessionSnapshot(
             builtInIdentity: display.identity,
@@ -244,8 +264,10 @@ private final class FakeMutationServicing: DisplayMutationServicing {
         events.values.append("softDisconnect:\(builtInID)")
     }
 
-    func reconnectBuiltIn(_ builtInID: UInt32) throws {
-        events.values.append("reconnect:\(builtInID)")
+    func reconnectBuiltIn(_ builtInID: UInt32, scope: DisplayConfigurationScope) throws {
+        events.values.append(
+            scope == .permanent ? "reconnectPermanent:\(builtInID)" : "reconnect:\(builtInID)"
+        )
     }
 
     func verifySoftDisconnect(displayID: UInt32) -> Bool {
@@ -266,13 +288,16 @@ private final class FakeMutationServicing: DisplayMutationServicing {
         return rediscoverResult
     }
 
-    func reconnectFromSnapshot(_ snapshot: DisplaySessionSnapshot) throws -> UInt32 {
+    func reconnectFromSnapshot(
+        _ snapshot: DisplaySessionSnapshot,
+        scope: DisplayConfigurationScope
+    ) throws -> UInt32 {
         events.values.append("reconnectFromSnapshot")
         let displayID = rediscoverResult ?? snapshot.builtInLastRuntimeID
         guard displayID != 0 else {
             throw DisplayManagerError.reconnectFailed("Built-in display cannot be found.")
         }
-        try reconnectBuiltIn(displayID)
+        try reconnectBuiltIn(displayID, scope: scope)
         return displayID
     }
 

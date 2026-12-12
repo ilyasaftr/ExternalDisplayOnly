@@ -50,7 +50,9 @@ struct KeyboardBrightnessPolicy {
         guard adapter.isAvailable else { return }
         if savedState != nil {
             if !appliedDim {
-                adapter.setAutoBrightness(false)
+                if savedState?.autoBrightnessEnabled != nil {
+                    adapter.setAutoBrightness(false)
+                }
                 adapter.setBrightness(0)
                 appliedDim = true
             }
@@ -63,7 +65,11 @@ struct KeyboardBrightnessPolicy {
         )
         savedState = state
         store.save(state)
-        adapter.setAutoBrightness(false)
+        // Only change auto-brightness when its original value was
+        // captured; otherwise restore could not put it back.
+        if state.autoBrightnessEnabled != nil {
+            adapter.setAutoBrightness(false)
+        }
         adapter.setBrightness(0)
         appliedDim = true
     }
@@ -72,11 +78,12 @@ struct KeyboardBrightnessPolicy {
     /// setting, if any were stored.
     mutating func restore() {
         guard let state = savedState else { return }
-        if adapter.isAvailable {
-            adapter.setBrightness(state.brightness)
-            if let autoBrightnessEnabled = state.autoBrightnessEnabled {
-                adapter.setAutoBrightness(autoBrightnessEnabled)
-            }
+        // Keep the recovery record when the adapter is unavailable so
+        // a later launch can still restore the original settings.
+        guard adapter.isAvailable else { return }
+        adapter.setBrightness(state.brightness)
+        if let autoBrightnessEnabled = state.autoBrightnessEnabled {
+            adapter.setAutoBrightness(autoBrightnessEnabled)
         }
         savedState = nil
         appliedDim = false

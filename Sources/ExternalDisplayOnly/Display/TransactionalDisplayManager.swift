@@ -7,11 +7,14 @@ protocol DisplayMutationServicing: AnyObject {
     func currentInventory() throws -> DisplayInventory
     func captureSnapshot() throws -> DisplaySessionSnapshot
     func softDisconnectBuiltIn(_ builtInID: UInt32) throws
-    func reconnectBuiltIn(_ builtInID: UInt32) throws
+    func reconnectBuiltIn(_ builtInID: UInt32, scope: DisplayConfigurationScope) throws
     func verifySoftDisconnect(displayID: UInt32) -> Bool
     func verifyReconnect(displayID: UInt32) -> Bool
     func rediscoverDisabledDisplay(identity: DisplayIdentity) -> UInt32?
-    func reconnectFromSnapshot(_ snapshot: DisplaySessionSnapshot) throws -> UInt32
+    func reconnectFromSnapshot(
+        _ snapshot: DisplaySessionSnapshot,
+        scope: DisplayConfigurationScope
+    ) throws -> UInt32
 }
 
 @MainActor
@@ -94,7 +97,7 @@ final class TransactionalDisplayManager: DisplayManaging {
     /// retained for the next launch and the original error is replaced.
     private func rollbackSoftDisconnect(builtInID: UInt32, originalError: Error) throws {
         do {
-            try backend.reconnectBuiltIn(builtInID)
+            try backend.reconnectBuiltIn(builtInID, scope: .session)
             guard verify({ backend.verifyReconnect(displayID: builtInID) }) else {
                 throw DisplayManagerError.reconnectFailed(
                     "Display did not become active during rollback."
@@ -131,9 +134,19 @@ final class TransactionalDisplayManager: DisplayManaging {
         let inventoryBuiltIn = inventory.displays.first { $0.identity == snapshot.builtInIdentity }
             ?? inventory.displays.first { $0.kind == .builtIn }
 
+        // Snapshots from versions that disabled the display
+        // permanently must be reconnected permanently too, or the
+        // disabled panel returns at logout when the session-scoped
+        // configuration reverts. That applies even if the panel is
+        // already active in this session.
+        let scope: DisplayConfigurationScope =
+            snapshot.schemaVersion < DisplaySessionSnapshot.currentSchemaVersion
+                ? .permanent
+                : .session
+
         if let builtIn = inventoryBuiltIn {
-            guard !builtIn.isActive else { return }
-            try backend.reconnectBuiltIn(builtIn.runtimeID)
+            guard !builtIn.isActive || scope == .permanent else { return }
+            try backend.reconnectBuiltIn(builtIn.runtimeID, scope: scope)
             guard verify({ backend.verifyReconnect(displayID: builtIn.runtimeID) }) else {
                 throw DisplayManagerError.reconnectFailed(
                     "Display \(builtIn.runtimeID) did not become active after reconnect."
@@ -142,7 +155,7 @@ final class TransactionalDisplayManager: DisplayManaging {
             return
         }
 
-        let reconnectedID = try backend.reconnectFromSnapshot(snapshot)
+        let reconnectedID = try backend.reconnectFromSnapshot(snapshot, scope: scope)
         guard verify({ backend.verifyReconnect(displayID: reconnectedID) }) else {
             throw DisplayManagerError.reconnectFailed(
                 "Display \(reconnectedID) did not become active after reconnect."

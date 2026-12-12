@@ -20,7 +20,7 @@ When you're docked to an external display, the built-in display and keyboard bac
 brew install --cask ilyasaftr/externaldisplayonly/external-display-only
 ```
 
-> **Requirements:** macOS 10.15 or later deployment target (hardware-tested on macOS 15 and 26, see [Docs/TESTING.md](Docs/TESTING.md)), Intel or Apple Silicon Mac with a built-in display and a wired external display (HDMI, DisplayPort, Thunderbolt, or USB-C).
+> **Requirements:** macOS 10.15 or later deployment target (hardware validation on macOS 15 and 26 is tracked in [Docs/TESTING.md](Docs/TESTING.md)), Intel or Apple Silicon Mac with a built-in display and a wired external display (HDMI, DisplayPort, Thunderbolt, or USB-C).
 
 ## Features
 
@@ -49,7 +49,7 @@ brew install --cask ilyasaftr/externaldisplayonly/external-display-only
 
 ## Compatibility
 
-- **macOS 10.15 or later** deployment target, Intel and Apple Silicon (universal binary); hardware-tested on macOS 15 and 26
+- **macOS 10.15 or later** deployment target, Intel and Apple Silicon (universal binary); hardware validation tracked in Docs/TESTING.md
 - On base M3 Macs, reconnecting the built-in display may require a restart, so the app asks for your approval before turning it off there
 - AirPlay, Sidecar, DisplayLink, and virtual displays are ignored. Only physical wired displays trigger automation.
 - On desktop Macs (Mac mini, Studio, Pro), keyboard backlight control is unavailable and shows "(unavailable)" in the menu

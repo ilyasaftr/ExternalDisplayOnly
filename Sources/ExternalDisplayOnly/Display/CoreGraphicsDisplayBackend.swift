@@ -33,8 +33,8 @@ final class CoreGraphicsDisplayBackend: DisplayMutationServicing {
         try softDisconnect.disable(displayID: builtInID)
     }
 
-    func reconnectBuiltIn(_ builtInID: UInt32) throws {
-        try softDisconnect.enable(displayID: builtInID)
+    func reconnectBuiltIn(_ builtInID: UInt32, scope: DisplayConfigurationScope) throws {
+        try softDisconnect.enable(displayID: builtInID, scope: scope)
     }
 
     func verifySoftDisconnect(displayID: UInt32) -> Bool {
@@ -60,9 +60,12 @@ final class CoreGraphicsDisplayBackend: DisplayMutationServicing {
         return nil
     }
 
-    func reconnectFromSnapshot(_ snapshot: DisplaySessionSnapshot) throws -> UInt32 {
+    func reconnectFromSnapshot(
+        _ snapshot: DisplaySessionSnapshot,
+        scope: DisplayConfigurationScope
+    ) throws -> UInt32 {
         if let discoveredID = rediscoverDisabledDisplay(identity: snapshot.builtInIdentity) {
-            try reconnectBuiltIn(discoveredID)
+            try reconnectBuiltIn(discoveredID, scope: scope)
             return discoveredID
         }
 
@@ -71,7 +74,7 @@ final class CoreGraphicsDisplayBackend: DisplayMutationServicing {
                 "Built-in display cannot be found by identity or saved runtime ID."
             )
         }
-        try reconnectBuiltIn(snapshot.builtInLastRuntimeID)
+        try reconnectBuiltIn(snapshot.builtInLastRuntimeID, scope: scope)
         return snapshot.builtInLastRuntimeID
     }
 }

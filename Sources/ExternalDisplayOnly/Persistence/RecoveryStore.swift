@@ -26,7 +26,7 @@ final class UserDefaultsRecoveryStore: RecoveryStoring {
         else {
             throw DisplayManagerError.snapshotFailed("Recovery snapshot is corrupt.")
         }
-        guard version == DisplaySessionSnapshot.currentSchemaVersion else {
+        guard (3...DisplaySessionSnapshot.currentSchemaVersion).contains(version) else {
             throw DisplayManagerError.snapshotFailed("Unsupported recovery snapshot version \(version).")
         }
         return try decoder.decode(DisplaySessionSnapshot.self, from: data)

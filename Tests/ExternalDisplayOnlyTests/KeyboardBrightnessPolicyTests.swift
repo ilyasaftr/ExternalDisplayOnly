@@ -113,6 +113,29 @@ final class KeyboardBrightnessPolicyTests: XCTestCase {
         XCTAssertEqual(adapter.setValues, [0.0], "dim is re-applied once after relaunch")
         XCTAssertEqual(adapter.savedGetCount, 0, "current brightness is not re-read")
     }
+
+    func testDimDoesNotTouchAutoBrightnessWhenValueUnknown() {
+        let adapter = FakeKeyboardBrightnessAdapter(current: 0.5, autoBrightness: nil)
+        var policy = KeyboardBrightnessPolicy(adapter: adapter, store: FakeKeyboardStateStore())
+
+        policy.dim()
+        policy.restore()
+
+        XCTAssertEqual(adapter.autoBrightnessValues, [])
+        XCTAssertEqual(adapter.setValues, [0.0, 0.5])
+    }
+
+    func testRestoreKeepsRecordWhenAdapterUnavailable() {
+        let store = FakeKeyboardStateStore()
+        store.state = KeyboardBacklightState(brightness: 0.7, autoBrightnessEnabled: true)
+        let adapter = FakeKeyboardBrightnessAdapter(isAvailable: false)
+        var policy = KeyboardBrightnessPolicy(adapter: adapter, store: store)
+
+        policy.restore()
+
+        XCTAssertNotNil(store.state)
+        XCTAssertTrue(policy.hasSavedState)
+    }
 }
 
 // MARK: - Fakes

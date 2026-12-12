@@ -149,17 +149,24 @@ final class SoftDisconnectAdapter {
         try configure(
             displayID: displayID,
             enabled: false,
+            scope: .session,
             symbolName: "CGSConfigureDisplayEnabled",
             unavailableError: .softDisconnectUnavailable,
             failure: DisplayManagerError.softDisconnectFailed
         )
     }
 
-    /// Re-enable a soft-disconnected display.
-    func enable(displayID: CGDirectDisplayID) throws {
+    /// Re-enable a soft-disconnected display. Session-scoped, except
+    /// when repairing a permanent configuration left by an older
+    /// version.
+    func enable(
+        displayID: CGDirectDisplayID,
+        scope: DisplayConfigurationScope = .session
+    ) throws {
         try configure(
             displayID: displayID,
             enabled: true,
+            scope: scope,
             symbolName: "CGSConfigureDisplayEnabled",
             unavailableError: .reconnectFailed("CGSConfigureDisplayEnabled symbol is unavailable."),
             failure: DisplayManagerError.reconnectFailed
@@ -174,6 +181,7 @@ final class SoftDisconnectAdapter {
     private func configure(
         displayID: CGDirectDisplayID,
         enabled: Bool,
+        scope: DisplayConfigurationScope,
         symbolName: String,
         unavailableError: DisplayManagerError,
         failure: (String) -> DisplayManagerError
@@ -198,7 +206,10 @@ final class SoftDisconnectAdapter {
             )
         }
 
-        let completeResult = CGCompleteDisplayConfiguration(config, .forSession)
+        let completeResult = CGCompleteDisplayConfiguration(
+            config,
+            scope == .permanent ? .permanently : .forSession
+        )
         guard completeResult == .success else {
             // config is consumed by CGCompleteDisplayConfiguration even on failure — do not cancel.
             throw failure(

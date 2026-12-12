@@ -57,8 +57,17 @@ final class DisplayCoordinator {
     /// Manual escape hatch, available in every state including Error:
     /// reconnect the built-in display now.
     func restoreNow() {
+        pendingReconciliation?.cancel()
+        pendingReconciliation = nil
         pendingRetry?.cancel()
         pendingRetry = nil
+        // Manual restore is an override: pause automation so the
+        // reconfiguration callbacks from the restore itself cannot
+        // immediately soft-disconnect again while still docked.
+        if mode == .automatic {
+            mode = .pausedUntilUndock
+            modeDidChange(mode)
+        }
         do {
             statusDidChange(.restoring, try? manager.currentInventory())
             try manager.restore(reason: .manual)
@@ -66,7 +75,7 @@ final class DisplayCoordinator {
             statusDidChange(.builtInActive("restored"), try manager.currentInventory())
         } catch {
             statusDidChange(.failed(error.localizedDescription), nil)
-            scheduleRetry()
+            scheduleRetry(manualRestore: true)
         }
     }
 
@@ -110,7 +119,12 @@ final class DisplayCoordinator {
     /// "Paused until undock" ends when no qualifying external display
     /// remains; the next dock is automatic again.
     private func resetPauseIfUndocked(inventory: DisplayInventory) {
-        guard mode == .pausedUntilUndock, inventory.qualifyingExternals.isEmpty else {
+        // A physical external that is online but inactive (sleeping,
+        // mirrored) is still docked; only a real undock ends the pause.
+        let hasOnlinePhysicalExternal = inventory.displays.contains {
+            $0.kind == .physicalExternal && $0.isOnline
+        }
+        guard mode == .pausedUntilUndock, !hasOnlinePhysicalExternal else {
             return
         }
         mode = .automatic
@@ -122,13 +136,20 @@ final class DisplayCoordinator {
     /// waiting for the next display event. The dangerous case — a
     /// session is active but no external display remains — goes
     /// through the same path because reconciliation re-decides restore.
-    private func scheduleRetry() {
+    private func scheduleRetry(manualRestore: Bool = false) {
         guard retryAttempt < maxRetryAttempts, !retryDelays.isEmpty else { return }
         let delay = retryDelays[min(retryAttempt, retryDelays.count - 1)]
         retryAttempt += 1
         let item = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
-                self?.reconcileNow()
+                // A failed manual restore retries the restore itself;
+                // reconciliation would decide standby while docked and
+                // silently drop the request.
+                if manualRestore {
+                    self?.restoreNow()
+                } else {
+                    self?.reconcileNow()
+                }
             }
         }
         pendingRetry = item

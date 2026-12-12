@@ -161,6 +161,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if manager.hasPendingRecovery {
             do {
                 try manager.restore(reason: .interruptedSession)
+                // The keyboard state saved before the crash belongs to
+                // the interrupted session; restore it now even if
+                // automation cannot run. If still docked and automation
+                // re-disconnects, dimming saves the restored values.
+                keyboardBrightness.restore()
             } catch {
                 update(
                     status: .failed(
@@ -228,7 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .enabled, .disabled, .requiresApproval: isUnavailable = false
         }
         menuBuilder?.synchronizeLaunchAtLogin(
-            isEnabled: !isUnavailable && loginItemError == nil,
+            isEnabled: !isUnavailable,
             isChecked: state == .enabled || state == .requiresApproval
         )
     }

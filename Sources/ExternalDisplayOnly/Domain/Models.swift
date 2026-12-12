@@ -123,7 +123,11 @@ enum StatusIndicator: Equatable, Sendable {
 }
 
 struct DisplaySessionSnapshot: Codable, Equatable, Sendable {
-    static let currentSchemaVersion = 3
+    /// Schema 4 snapshots were created with a session-scoped display
+    /// configuration. Schema 3 snapshots come from versions that used
+    /// a permanent configuration, so restoring one must also repair
+    /// the permanent baseline.
+    static let currentSchemaVersion = 4
 
     let schemaVersion: Int
     let createdAt: Date
@@ -131,13 +135,23 @@ struct DisplaySessionSnapshot: Codable, Equatable, Sendable {
     let builtInLastRuntimeID: UInt32
 
     init(
+        schemaVersion: Int = DisplaySessionSnapshot.currentSchemaVersion,
         createdAt: Date = Date(),
         builtInIdentity: DisplayIdentity,
         builtInLastRuntimeID: UInt32
     ) {
-        schemaVersion = Self.currentSchemaVersion
+        self.schemaVersion = schemaVersion
         self.createdAt = createdAt
         self.builtInIdentity = builtInIdentity
         self.builtInLastRuntimeID = builtInLastRuntimeID
     }
+}
+
+/// Scope of a display configuration change.
+enum DisplayConfigurationScope: Equatable, Sendable {
+    /// Current login session only; logout/reboot reverts it.
+    case session
+    /// Written to the permanent configuration. Only used to repair
+    /// state left by versions that disabled the display permanently.
+    case permanent
 }
