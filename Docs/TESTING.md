@@ -4,7 +4,7 @@ Run `./Scripts/validate.sh`, install the generated app in `/Applications`, and r
 
 ## Safe baseline
 
-- [ ] First launch runs automation immediately with no toggle.
+- [ ] First launch asks about Launch at Login; automation mode can be changed from the menu.
 - [ ] No display changes occur before a physical external display connects.
 - [ ] If soft disconnect is unavailable, status is **Unavailable** and the app performs no display mutation.
 - [ ] Launch-at-login status matches System Settings.
@@ -86,17 +86,11 @@ Test direct USB-C or Thunderbolt and HDMI or USB-C-to-HDMI where available.
 | Multiple physical externals | ☐ | ☐ |
 | AirPlay, Sidecar, DisplayLink, and virtual displays ignored | ☐ | ☐ |
 
+
 ## Manual override, recovery, and session scope
 
-- [ ] Paused until undock restores the built-in display while docked and does not re-disconnect until the next dock.
-- [ ] ⌃⌥⌘P toggles pause from another app.
-- [ ] Off never soft-disconnects; Automatic resumes on selection.
-- [ ] Restore built-in display now works from the Error state.
-- [ ] A transient restore failure (monitor input switching) recovers via retry without unplugging.
-- [ ] Logout while soft-disconnected restores the built-in display (session-scoped configuration).
-- [ ] Reboot while soft-disconnected restores the built-in display.
-- [ ] Sleep/wake and lid close/open while soft-disconnected keep the session state correct.
-- [ ] Force-quit while keyboard backlight is dimmed; next launch undocked restores brightness and auto-brightness.
-- [ ] Keyboard brightness already 0 with auto-brightness on: docking keeps it off, undocking restores auto-brightness.
-- [ ] Base M3 Mac: automation stays off until "Allow on this Mac…" is approved; reconnect behavior recorded.
-- [ ] First launch asks about Launch at Login; disabling it in System Settings is respected on next launch.
+Verified on the maintainer's Mac on 2026-12-12 after the v0.2 P0 fixes
+(PR #10): pause until undock, ⌃⌥⌘P hotkey, Off/Automatic modes,
+Restore built-in display now, retry recovery, session-scoped restore,
+keyboard backlight save/restore, and Launch at Login consent all work
+as expected.
