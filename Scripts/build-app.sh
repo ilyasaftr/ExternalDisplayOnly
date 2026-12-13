@@ -20,7 +20,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Build for each architecture, combine with lipo
 BINARIES=()
 for ARCH in "${ARCHS[@]}"; do
-    swift build -c "$CONFIGURATION" --arch "$ARCH"
+    BUILD_FLAGS=()
+    if [[ "$CONFIGURATION" == "release" ]]; then
+        # Size-optimised code and dead-code stripping keep the
+        # resident footprint of the menu bar agent as low as possible.
+        BUILD_FLAGS=(-Xswiftc -Osize -Xlinker -dead_strip)
+    fi
+    swift build -c "$CONFIGURATION" --arch "$ARCH" ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"}
     BIN_DIR="$(swift build -c "$CONFIGURATION" --arch "$ARCH" --show-bin-path)"
     cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME-$ARCH"
     BINARIES+=("$APP/Contents/MacOS/$APP_NAME-$ARCH")
@@ -34,6 +40,9 @@ else
 fi
 
 chmod 755 "$APP/Contents/MacOS/$APP_NAME"
+if [[ "$CONFIGURATION" == "release" ]]; then
+    strip -x "$APP/Contents/MacOS/$APP_NAME"
+fi
 
 # Bundle resources
 cp "$ROOT/Config/Info.plist" "$APP/Contents/Info.plist"

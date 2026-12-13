@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 
 /// Builds the status menu lazily: items are created when the menu is
 /// about to open and released when it closes, so the idle process holds
@@ -63,6 +64,11 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
 
     func menuDidClose(_ menu: NSMenu) {
         menu.removeAllItems()
+        // Return freed menu pages to the OS so idle footprint drops
+        // back after the menu closes.
+        DispatchQueue.main.async {
+            malloc_zone_pressure_relief(nil, 0)
+        }
     }
 
     private func buildItems(into menu: NSMenu) {
