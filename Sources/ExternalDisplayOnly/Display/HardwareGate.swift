@@ -28,6 +28,6 @@ enum HardwareGate {
         guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else {
             return nil
         }
-        return String(cString: buffer)
+        return String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
     }
 }

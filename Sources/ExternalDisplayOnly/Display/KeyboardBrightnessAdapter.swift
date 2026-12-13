@@ -34,12 +34,12 @@ final class KeyboardBrightnessAdapter: KeyboardBrightnessControlling {
     private static let className = "KeyboardBrightnessClient"
     private static let fallbackKeyboardID: UInt64 = 1
 
-    private static let brightnessSelector = Selector(("brightnessForKeyboard:"))
-    private static let setBrightnessSelector = Selector(("setBrightness:forKeyboard:"))
-    private static let isAutoBrightnessSelector = Selector(("isAutoBrightnessEnabledForKeyboard:"))
-    private static let enableAutoBrightnessSelector = Selector(("enableAutoBrightness:forKeyboard:"))
-    private static let copyIDsSelector = Selector(("copyKeyboardBacklightIDs"))
-    private static let isBuiltInSelector = Selector(("isKeyboardBuiltIn:"))
+    private static let brightnessSelector = NSSelectorFromString("brightnessForKeyboard:")
+    private static let setBrightnessSelector = NSSelectorFromString("setBrightness:forKeyboard:")
+    private static let isAutoBrightnessSelector = NSSelectorFromString("isAutoBrightnessEnabledForKeyboard:")
+    private static let enableAutoBrightnessSelector = NSSelectorFromString("enableAutoBrightness:forKeyboard:")
+    private static let copyIDsSelector = NSSelectorFromString("copyKeyboardBacklightIDs")
+    private static let isBuiltInSelector = NSSelectorFromString("isKeyboardBuiltIn:")
 
     // MARK: - State
 
@@ -75,7 +75,7 @@ final class KeyboardBrightnessAdapter: KeyboardBrightnessControlling {
         // Alloc-init the client: [[KeyboardBrightnessClient alloc] init]
         let allocFn = unsafeBitCast(msgSend, to: AllocFn.self)
         let initFn = unsafeBitCast(msgSend, to: InitFn.self)
-        let instance = initFn(allocFn(cls, Selector(("alloc"))), Selector(("init")))
+        let instance = initFn(allocFn(cls, NSSelectorFromString("alloc")), NSSelectorFromString("init"))
 
         // Fail closed unless the client actually implements the methods
         // we call; a class existing is not enough.
