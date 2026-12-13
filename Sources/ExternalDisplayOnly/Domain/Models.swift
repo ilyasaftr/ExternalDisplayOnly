@@ -113,7 +113,7 @@ extension DisplayKind {
     }
 }
 
-enum StatusIndicator: Equatable, Sendable {
+enum StatusIndicator: Equatable, Hashable, Sendable {
     case active
     case idle
     case neutral

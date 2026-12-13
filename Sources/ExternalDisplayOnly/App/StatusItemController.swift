@@ -91,7 +91,10 @@ final class StatusItemController {
         statusItem.button?.toolTip = "\(Self.tooltipTitle)\n\(presenter.tooltip)"
     }
 
+    private var indicatorImageCache: [StatusIndicator: NSImage] = [:]
+
     private func statusIndicatorImage(for indicator: StatusIndicator) -> NSImage? {
+        if let cached = indicatorImageCache[indicator] { return cached }
         let color: NSColor
         switch indicator {
         case .active: color = .systemGreen
@@ -110,6 +113,7 @@ final class StatusItemController {
             return true
         }
         image.isTemplate = false
+        indicatorImageCache[indicator] = image
         return image
     }
 }
