@@ -74,6 +74,10 @@ jobs:
         with:
           name: ExternalDisplayOnly-${{ needs.build.outputs.version }}-dmg
           path: dist/
+      - name: Add unversioned DMG copy for stable latest-download URL
+        run: |
+          DMG=$(ls dist/External\ Display\ Only-*.dmg)
+          cp "$DMG" "dist/External.Display.Only.dmg"
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
@@ -86,6 +90,8 @@ jobs:
 
           generate_release_notes: true
           append_body: true
-          files: dist/External Display Only-*.dmg
+          files: |
+            dist/External Display Only-*.dmg
+            dist/External.Display.Only.dmg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
