@@ -173,9 +173,10 @@ details p { color: var(--text-2); padding-bottom: 20px; margin: 0; }
 .download { text-align: center; }
 .download h2 { margin-bottom: 16px; }
 .download-icon { margin: 0 auto 20px; width: 72px; height: 72px; border-radius: 23%; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16)); }
-.dl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 720px; margin: 0 auto 8px; text-align: left; }
+.dl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 860px; margin: 0 auto 8px; text-align: left; }
 .dl { display: flex; flex-direction: column; gap: 10px; height: 100%; }
 .dl .btn, .dl .brew { margin-top: auto; }
+.dl > .btn { width: 100%; min-height: 48px; }
 .dl p { margin-bottom: 8px; }
 .dl.suggested { border-color: var(--accent-fill); box-shadow: 0 0 0 1px var(--accent-fill); }
 
@@ -202,9 +203,9 @@ details p { color: var(--text-2); padding-bottom: 20px; margin: 0; }
 .menu-dim { color: #a1a1a6; }
 
 /* Homebrew command with a copy button. */
-.brew { display: flex; align-items: center; gap: 10px; }
-.brew code { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.5; }
-.brew .btn { flex: none; width: 104px; padding: 0; transition: background-color 0.25s, color 0.25s; }
+.brew { display: flex; flex-direction: column; gap: 12px; }
+.brew code { display: block; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.brew .btn { width: 100%; min-height: 48px; transition: background-color 0.25s, color 0.25s; }
 .brew .btn.copied { background: #1d7a3a; color: #fff; box-shadow: none; }
 
 /* Hover effects only where there is a real pointer. */
@@ -246,8 +247,6 @@ html.js:not(.no-gsap) [data-split] { opacity: 0; }
   .media .shot { margin: 0 -8px; }
   .wide { flex-direction: column; align-items: flex-start; gap: 14px; }
   .dl-grid { grid-template-columns: minmax(0, 1fr); }
-  .brew { flex-direction: column; align-items: stretch; }
-  .brew .btn { width: 100%; }
   .btn-large { width: 100%; }
   .cta { flex-direction: column; }
   .chips li { padding: 8px 16px; }

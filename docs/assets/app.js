@@ -58,7 +58,7 @@
         copyBtn.classList.add("copied");
         if (status) status.textContent = "Homebrew command copied";
         setTimeout(function () {
-          copyBtn.textContent = "Copy";
+          copyBtn.textContent = "Copy command";
           copyBtn.classList.remove("copied");
           if (status) status.textContent = "";
         }, 1600);
