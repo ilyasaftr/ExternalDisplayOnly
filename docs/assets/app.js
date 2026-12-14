@@ -54,10 +54,12 @@
       var cmd = document.getElementById("brew-cmd");
       navigator.clipboard.writeText(cmd.textContent.trim()).then(function () {
         var status = document.getElementById("brew-status");
-        copyBtn.textContent = "Copied";
+        copyBtn.textContent = "✓ Copied";
+        copyBtn.classList.add("copied");
         if (status) status.textContent = "Homebrew command copied";
         setTimeout(function () {
           copyBtn.textContent = "Copy";
+          copyBtn.classList.remove("copied");
           if (status) status.textContent = "";
         }, 1600);
       }, function () { /* clipboard unavailable */ });
@@ -130,12 +132,6 @@
       screenshots();
       navigation();
       faq();
-    });
-
-    // Pointer effects only for a mouse or trackpad, never for touch.
-    mm.add("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)", function () {
-      magnetic(".btn-large, .nav .btn-primary");
-      depth(".hero-shot");
     });
 
     window.addEventListener("load", function () { ScrollTrigger.refresh(); });
@@ -232,33 +228,4 @@
     });
   }
 
-  // Buttons lean a little toward the pointer and spring back.
-  function magnetic(selector) {
-    gsap.utils.toArray(selector).forEach(function (el) {
-      var x = gsap.quickTo(el, "x", { duration: 0.6, ease: "elastic.out(1, 0.45)" });
-      var y = gsap.quickTo(el, "y", { duration: 0.6, ease: "elastic.out(1, 0.45)" });
-      el.addEventListener("pointermove", function (e) {
-        var r = el.getBoundingClientRect();
-        x((e.clientX - (r.left + r.width / 2)) * 0.2);
-        y((e.clientY - (r.top + r.height / 2)) * 0.28);
-      });
-      el.addEventListener("pointerleave", function () { x(0); y(0); });
-    });
-  }
-
-  // The hero image shifts slightly against its frame as the pointer moves.
-  function depth(selector) {
-    var frame = document.querySelector(selector);
-    var img = frame && frame.querySelector("img");
-    if (!img) return;
-    gsap.set(img, { scale: 1.05 });
-    var x = gsap.quickTo(img, "x", { duration: 0.9, ease: "power3.out" });
-    var y = gsap.quickTo(img, "y", { duration: 0.9, ease: "power3.out" });
-    frame.addEventListener("pointermove", function (e) {
-      var r = frame.getBoundingClientRect();
-      x(((e.clientX - r.left) / r.width - 0.5) * -22);
-      y(((e.clientY - r.top) / r.height - 0.5) * -14);
-    });
-    frame.addEventListener("pointerleave", function () { x(0); y(0); });
-  }
 })();
