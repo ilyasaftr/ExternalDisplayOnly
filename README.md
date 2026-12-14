@@ -2,6 +2,8 @@
 
 # External Display Only
 
+<p align="center"><a href="https://ilyasaftr.github.io/ExternalDisplayOnly/">ilyasaftr.github.io/ExternalDisplayOnly</a></p>
+
 When you're docked to an external display, the built-in display and keyboard backlight often stay lit for nothing. Those lights have a finite life: high-power white LEDs are often rated around 30,000 to 50,000 hours to 70% brightness (L70) in [U.S. Department of Energy data](http://large.stanford.edu/courses/2024/ph240/garcia-c2/docs/eere-sep09.pdf), so every idle hour shortens that lifespan for no reason. This app turns them off when you dock and restores them when you undock, so the hardware you actually look at stays brighter, longer.
 
 <p align="center">
