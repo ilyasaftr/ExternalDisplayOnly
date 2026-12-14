@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>External Display Only – Turn off your MacBook built-in display when docked</title>
+  <meta name="description" content="External Display Only turns off your MacBook built-in display and keyboard backlight when you dock to an external monitor, and restores them when you undock. Open-lid clamshell mode for macOS. Free and open source.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="author" content="ilyasaftr">
+  <meta name="application-name" content="External Display Only">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://ilyasaftr.github.io/ExternalDisplayOnly/">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/icon-256.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="External Display Only">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="External Display Only – Built-in screen off. External display on.">
+  <meta property="og:description" content="Turn off your MacBook built-in display and keyboard backlight automatically when you dock to an external monitor. Restored on undock. Free and open source.">
+  <meta property="og:url" content="https://ilyasaftr.github.io/ExternalDisplayOnly/">
+  <meta property="og:image" content="https://ilyasaftr.github.io/ExternalDisplayOnly/assets/img/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="External Display Only. Built-in screen off, external display on.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="External Display Only – Built-in screen off. External display on.">
+  <meta name="twitter:description" content="Turn off your MacBook built-in display and keyboard backlight automatically when you dock to an external monitor. Restored on undock. Free and open source.">
+  <meta name="twitter:image" content="https://ilyasaftr.github.io/ExternalDisplayOnly/assets/img/og.png">
+  <meta name="twitter:image:alt" content="External Display Only. Built-in screen off, external display on.">
+  <link rel="preload" as="image" href="assets/img/hero.jpg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://ilyasaftr.github.io/ExternalDisplayOnly/#website",
+      "url": "https://ilyasaftr.github.io/ExternalDisplayOnly/",
+      "name": "External Display Only",
+      "description": "Turn off your MacBook built-in display and keyboard backlight automatically when you dock to an external monitor. Restored on undock. Free and open source.",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://ilyasaftr.github.io/ExternalDisplayOnly/#app",
+      "name": "External Display Only",
+      "url": "https://ilyasaftr.github.io/ExternalDisplayOnly/",
+      "description": "External Display Only soft-disconnects the MacBook built-in display and turns off the keyboard backlight when a wired external display is connected, and restores both when you undock.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS 10.15 or later",
+      "processorRequirements": "Intel, Apple Silicon",
+      "image": "https://ilyasaftr.github.io/ExternalDisplayOnly/assets/img/og.png",
+      "downloadUrl": "https://github.com/ilyasaftr/ExternalDisplayOnly/releases/latest",
+      "license": "https://opensource.org/license/mit",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "ilyasaftr",
+        "url": "https://github.com/ilyasaftr"
+      },
+      "sameAs": [
+        "https://github.com/ilyasaftr/ExternalDisplayOnly"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "macOS says the app is from an unidentified developer. What do I do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The app is not notarized. Open System Settings, Privacy and Security, and click Open Anyway next to the External Display Only message. Or clear the quarantine flag in Terminal with xattr -cr \"/Applications/External Display Only.app\" and open the app normally."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work with AirPlay or Sidecar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. AirPlay, Sidecar, DisplayLink and virtual displays are ignored on purpose. Only a physical wired display over HDMI, DisplayPort, Thunderbolt or USB-C triggers the automation."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens if I log out or restart while docked?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The built-in display comes back. The display change is scoped to your login session, so logging out or restarting always restores it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "I have a base M3 Mac. Anything special?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On base M3 Macs, reconnecting the built-in display may require a restart, so the app asks for your approval before turning it off there."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__edoAnimated)document.documentElement.classList.add("no-gsap")},2500)</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav-wrap">
+    <nav class="nav glass" aria-label="Main">
+      <span class="progress" aria-hidden="true"></span>
+      <a class="brand" href="#top" aria-label="External Display Only, home">
+        <img src="assets/img/favicon-64.png" alt="" width="28" height="28">
+        <span>External Display Only</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#faq">Questions</a></li>
+        <li><a href="https://github.com/ilyasaftr/ExternalDisplayOnly">GitHub</a></li>
+      </ul>
+      <a class="btn btn-small btn-primary" href="#download">Download</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <img class="hero-icon" data-anim src="assets/img/icon-256.png" alt="External Display Only logo" width="104" height="104">
+      <p class="eyebrow" data-anim>External Display Only for Mac</p>
+      <h1 data-split><span class="line">Built-in screen off.</span> <span class="line muted">External display on.</span></h1>
+      <p class="lead" data-anim>Dock your MacBook to an external monitor and the built-in display and keyboard backlight often stay lit for nothing. External Display Only turns them off when you dock, and restores them when you undock.</p>
+      <div class="cta" data-anim>
+        <a class="btn btn-primary btn-large" id="cta-download" href="https://github.com/ilyasaftr/ExternalDisplayOnly/releases/latest">Download for Mac</a>
+        <a class="btn btn-secondary btn-large" href="https://github.com/ilyasaftr/ExternalDisplayOnly">View on GitHub</a>
+      </div>
+      <ul class="meta" data-anim aria-label="Release details"><li id="version">Latest release</li><li>macOS 10.15 or later</li><li>34 languages</li><li>About 21 MB idle</li><li>Free · MIT</li></ul>
+
+      <figure class="shot hero-shot" data-anim>
+        <img src="assets/img/hero.jpg" srcset="assets/img/hero-800.jpg 800w, assets/img/hero.jpg 2048w" sizes="(max-width: 1080px) 100vw, 980px" width="2048" height="1152" fetchpriority="high" decoding="async" alt="A MacBook with its built-in display dark, connected to a large external monitor glowing with a warm wallpaper.">
+      </figure>
+    </section>
+
+
+    <section class="section demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Dock it. <span class="muted">Watch the built-in screen go dark.</span></h2>
+      <div class="demo-card" data-anim>
+        <div class="demo-stage" id="demo-stage" data-state="undocked" aria-hidden="true">
+          <div class="demo-laptop">
+            <div class="demo-screen demo-builtin"><span class="demo-glow"></span></div>
+            <div class="demo-base"><span class="demo-keys"></span></div>
+          </div>
+          <div class="demo-monitor">
+            <div class="demo-screen demo-external"><span class="demo-glow"></span></div>
+            <div class="demo-stand"></div>
+          </div>
+        </div>
+        <div class="demo-controls">
+          <button class="switch" id="dock-switch" type="button" role="switch" aria-checked="false" aria-describedby="demo-status">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-label">Docked</span>
+          </button>
+          <p class="demo-status" id="demo-status" role="status">Undocked. Built-in display and keyboard backlight on.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">Open-lid clamshell mode, automatic.</h2>
+
+      <div class="bento">
+        <article data-anim class="card span-2">
+          <span class="icon"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6M12 17v4M5 5l14 11"/></svg></span>
+          <h3>Built-in display off</h3>
+          <p>Plug in a wired external display and the built-in panel soft-disconnects. Windows move over, the panel goes dark, the lid stays open.</p>
+        </article>
+
+        <article data-anim class="card span-2">
+          <span class="icon"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.3"/><path d="M3 4v5h5"/></svg></span>
+          <h3>Restored on undock</h3>
+          <p>Unplug and the built-in display and keyboard backlight return to their previous state. Logging out or restarting restores them too.</p>
+        </article>
+
+        <article data-anim class="card span-2">
+          <span class="icon"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg></span>
+          <h3>Keyboard backlight off</h3>
+          <p>The keyboard backlight turns off while the external display is active, and comes back at its old brightness when you undock. Toggleable from the menu.</p>
+        </article>
+
+        <article data-anim class="card span-3">
+          <span class="icon"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg></span>
+          <h3>Pause whenever you need it</h3>
+          <p>Need the built-in display while docked? Choose <strong>Paused until undock</strong> in the menu or press <strong>⌃⌥⌘P</strong>. Turn automation <strong>Off</strong>, or use <strong>Restore built-in display now</strong> to reconnect it immediately in any state.</p>
+        </article>
+
+        <article data-anim class="card span-3">
+          <span class="icon"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <h3>Safe by design</h3>
+          <p>The change is scoped to your login session and transient failures retry on their own. On base M3 Macs, where reconnecting may need a restart, the app asks for your approval first.</p>
+        </article>
+
+        <article data-anim class="card span-6 wide">
+          <span class="icon"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-6 0-12 4-14 12l-2 4 4-2C16 16 20 10 20 4z"/><path d="M6 18C9 12 13 8 18 6"/></svg></span>
+          <div>
+            <h3>Small and native, in 34 languages</h3>
+            <p>One native Swift app with zero external dependencies, about 21 MB idle, living in your menu bar. Backlight LEDs have a finite life, often rated around 30,000 to 50,000 hours to 70% brightness in <a href="http://large.stanford.edu/courses/2024/ph240/garcia-c2/docs/eere-sep09.pdf">U.S. Department of Energy data</a>, so idle lit hours are worth saving.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+
+    <section class="section promo" aria-label="External Display Only on a desk">
+      <figure class="shot promo-shot" data-anim>
+        <img src="assets/img/desk.jpg" srcset="assets/img/desk-800.jpg 800w, assets/img/desk.jpg 1920w" sizes="(max-width: 1080px) 100vw, 980px" width="1920" height="1280" loading="lazy" decoding="async" alt="A warm desk setup in the evening: the MacBook built-in display is dark while the external monitor glows, with an external keyboard and mouse in front.">
+      </figure>
+      <p class="note promo-caption">Lid open, built-in screen dark, one big display doing the work.</p>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">Dock. <span class="muted">It handles the rest.</span></h2>
+      <ol class="steps">
+        <li data-anim><span class="num" aria-hidden="true">1</span><h3>Install it</h3><p>Drag the app to Applications and launch it. It lives in your menu bar and can start at login.</p></li>
+        <li data-anim><span class="num" aria-hidden="true">2</span><h3>Dock</h3><p>Connect a wired external display. The built-in panel and keyboard backlight turn off.</p></li>
+        <li data-anim><span class="num" aria-hidden="true">3</span><h3>Undock</h3><p>Disconnect and everything returns to how it was, ready to take the MacBook with you.</p></li>
+      </ol>
+    </section>
+
+    <section class="section split" aria-labelledby="menu-title">
+      <div class="split-text" data-anim>
+        <h2 id="menu-title">One menu. Nothing else to manage.</h2>
+        <ul class="ticks">
+          <li><strong>Automatic, Paused until undock, or Off.</strong> Pick a mode, or press ⌃⌥⌘P to pause.</li>
+          <li><strong>Restore built-in display now</strong> reconnects it immediately, in any state.</li>
+          <li><strong>Launch at Login</strong> is optional. The app asks once and respects System Settings.</li>
+          <li><strong>Follows your language</strong>, with 34 localizations built in.</li>
+        </ul>
+      </div>
+      <div class="menu-card" data-anim role="img" aria-label="The External Display Only menu bar menu: Active, Automatic selected, Paused until undock with the Control Option Command P shortcut, Off, Restore built-in display now, Launch at Login and Turn off keyboard backlight checked, Donate, version, Quit.">
+        <div class="menu-bar" aria-hidden="true">
+          <span class="menu-bar-left">Finder&nbsp;&nbsp;File&nbsp;&nbsp;Edit&nbsp;&nbsp;View</span>
+          <span class="menu-bar-right"><span class="menu-bar-icon">▭</span>&nbsp;&nbsp;Tue 09:41</span>
+        </div>
+        <div class="menu" aria-hidden="true">
+          <p class="menu-status"><span class="dot"></span>Active</p>
+          <hr>
+          <p class="menu-item"><span class="check">✓</span>Automatic</p>
+          <p class="menu-item"><span class="check"></span>Paused until undock<span class="shortcut">⌃⌥⌘P</span></p>
+          <p class="menu-item"><span class="check"></span>Off</p>
+          <hr>
+          <p class="menu-item"><span class="check"></span>Restore built-in display now</p>
+          <hr>
+          <p class="menu-item"><span class="check">✓</span>Launch at Login</p>
+          <p class="menu-item"><span class="check">✓</span>Turn off keyboard backlight</p>
+          <hr>
+          <p class="menu-item"><span class="check"></span>♥ Donate</p>
+          <p class="menu-item menu-dim"><span class="check"></span><span id="menu-version">Latest version</span></p>
+          <hr>
+          <p class="menu-item"><span class="check"></span>Quit<span class="shortcut">⌘Q</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="connections-title">
+      <h2 id="connections-title">Works with <span class="muted">wired displays.</span></h2>
+      <ul class="chips" aria-label="Supported connections">
+        <li data-anim>HDMI</li><li data-anim>DisplayPort</li><li data-anim>Thunderbolt</li><li data-anim>USB-C</li>
+      </ul>
+      <p class="note">AirPlay, Sidecar, DisplayLink and virtual displays are ignored on purpose. Only a physical wired display triggers the automation.</p>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Common questions</h2>
+      <div class="faq">
+        <details data-anim name="faq">
+          <summary>macOS says the app is from an unidentified developer. What do I do?</summary>
+          <p>The app is not notarized. Open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong> next to the External Display Only message, then confirm. On macOS 14 and earlier, right-click the app in Applications, choose <strong>Open</strong>, then click <strong>Open</strong> again. Or clear the quarantine flag in Terminal and open the app normally:</p>
+          <p><code>xattr -cr "/Applications/External Display Only.app"</code></p>
+        </details>
+        <details data-anim name="faq">
+          <summary>Does it work with AirPlay or Sidecar?</summary>
+          <p>No. AirPlay, Sidecar, DisplayLink and virtual displays are ignored on purpose. Only a physical wired display over HDMI, DisplayPort, Thunderbolt or USB-C triggers the automation.</p>
+        </details>
+        <details data-anim name="faq">
+          <summary>What happens if I log out or restart while docked?</summary>
+          <p>The built-in display comes back. The display change is scoped to your login session, so logging out or restarting always restores it.</p>
+        </details>
+        <details data-anim name="faq">
+          <summary>I have a base M3 Mac. Anything special?</summary>
+          <p>On base M3 Macs, reconnecting the built-in display may require a restart, so the app asks for your approval before turning it off there.</p>
+        </details>
+        <details data-anim name="faq">
+          <summary>Does it work on a desktop Mac?</summary>
+          <p>The display automation needs a built-in display. On desktop Macs such as Mac mini, Studio and Pro, keyboard backlight control is unavailable and shows as such in the menu.</p>
+        </details>
+        <details data-anim name="faq">
+          <summary>Is it private?</summary>
+          <p>There is no account and nothing leaves your Mac. The only outside contact is the Donate menu item, which opens the GitHub Sponsors page in your browser when you click it.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section download" id="download" aria-labelledby="download-title">
+      <img data-anim class="download-icon" src="assets/img/icon-256.png" alt="" width="72" height="72" loading="lazy" decoding="async">
+      <h2 id="download-title">Download External Display Only.</h2>
+      <p class="lead">Free and open source, for macOS 10.15 or later, Intel and Apple Silicon. One universal app.</p>
+      <div class="dl-grid">
+        <div data-anim class="card dl">
+          <h3>DMG</h3>
+          <p>Download, open, drag to Applications.</p>
+          <a class="btn btn-primary" id="dl-dmg" href="https://github.com/ilyasaftr/ExternalDisplayOnly/releases/latest">Download DMG</a>
+        </div>
+        <div data-anim class="card dl">
+          <h3>Homebrew</h3>
+          <p>Install and update with Homebrew.</p>
+          <div class="brew">
+            <code id="brew-cmd">brew install --cask ilyasaftr/externaldisplayonly/external-display-only</code>
+            <button class="btn btn-secondary btn-small" id="brew-copy" type="button" aria-describedby="brew-status">Copy command</button>
+            <span id="brew-status" class="visually-hidden" role="status"></span>
+          </div>
+        </div>
+      </div>
+      <p class="fine">The app is not notarized, so the first launch may need <strong>Open Anyway</strong> in Privacy &amp; Security. <a href="https://github.com/ilyasaftr/ExternalDisplayOnly/releases">All releases</a></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <p><strong>External Display Only</strong> · <a href="https://github.com/ilyasaftr/ExternalDisplayOnly/blob/main/LICENSE">MIT</a> · <a href="https://github.com/ilyasaftr/ExternalDisplayOnly">GitHub</a> · <a href="https://github.com/ilyasaftr/ExternalDisplayOnly/releases">Releases</a> · <a href="https://github.com/ilyasaftr/ExternalDisplayOnly/issues">Report an issue</a></p>
+      <p class="fine">Mac, MacBook and macOS are trademarks of Apple Inc. External Display Only is an independent project.</p>
+    </div>
+  </footer>
+
+  <div class="sticky-bar" id="sticky-bar" hidden>
+    <img src="assets/img/favicon-64.png" alt="" width="32" height="32">
+    <div class="sticky-text"><strong>External Display Only</strong><span id="sticky-version">Free for Mac</span></div>
+    <a class="btn btn-primary btn-small" href="#download">Download</a>
+  </div>
+
+  <script src="assets/vendor/gsap.min.js" defer></script>
+  <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
