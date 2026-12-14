@@ -204,7 +204,7 @@ details p { color: var(--text-2); padding-bottom: 20px; margin: 0; }
 
 /* Homebrew command with a copy button. */
 .brew { display: flex; flex-direction: column; gap: 12px; }
-.brew code { display: block; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.brew code { display: block; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px; line-height: 1.65; overflow-wrap: break-word; user-select: all; -webkit-user-select: all; }
 .brew .btn { width: 100%; min-height: 48px; transition: background-color 0.25s, color 0.25s; }
 .brew .btn.copied { background: #1d7a3a; color: #fff; box-shadow: none; }
 
