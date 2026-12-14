@@ -8,6 +8,19 @@
 
   /* ---- Download links: resolve the latest release in the browser. ---- */
 
+  function latestRelease() {
+    try {
+      var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (cached && Date.now() - cached.at < CACHE_MS) return Promise.resolve(cached.release);
+    } catch (e) { /* storage unavailable */ }
+    return fetch(API, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (release) {
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), release: release })); } catch (e) { /* ignore */ }
+        return release;
+      });
+  }
+
   function dmgUrl(release) {
     var hit = (release.assets || []).filter(function (a) { return /\.dmg$/i.test(a.name); })[0];
     return hit ? hit.browser_download_url : "";
@@ -58,6 +71,7 @@
 
   try {
     animate();
+    window.__edoAnimated = true;
   } catch (err) {
     // Never leave content hidden because an animation failed.
     root.classList.add("no-gsap");
