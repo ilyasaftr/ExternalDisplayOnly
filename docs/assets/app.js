@@ -34,6 +34,8 @@
       if (version) version.textContent = "Version " + release.tag_name.replace(/^v/, "");
       var menuVersion = document.getElementById("menu-version");
       if (menuVersion) menuVersion.textContent = release.tag_name;
+      var stickyVersion = document.getElementById("sticky-version");
+      if (stickyVersion) stickyVersion.textContent = "Version " + release.tag_name.replace(/^v/, "") + " · Free for Mac";
     }
 
     var dmg = dmgUrl(release);
@@ -60,6 +62,41 @@
         }, 1600);
       }, function () { /* clipboard unavailable */ });
     });
+  }
+
+
+  /* ---- Dock demo switch. ---- */
+
+  var dockSwitch = document.getElementById("dock-switch");
+  var demoStage = document.getElementById("demo-stage");
+  var demoStatus = document.getElementById("demo-status");
+  if (dockSwitch && demoStage && demoStatus) {
+    dockSwitch.addEventListener("click", function () {
+      var docked = dockSwitch.getAttribute("aria-checked") !== "true";
+      dockSwitch.setAttribute("aria-checked", String(docked));
+      demoStage.dataset.state = docked ? "docked" : "undocked";
+      demoStatus.textContent = docked
+        ? "Docked. Built-in display and keyboard backlight off, external display on."
+        : "Undocked. Built-in display and keyboard backlight on.";
+    });
+  }
+
+  /* ---- Mobile sticky download bar: after the hero, gone at download. ---- */
+
+  var stickyBar = document.getElementById("sticky-bar");
+  var hero = document.querySelector(".hero");
+  var download = document.getElementById("download");
+  if (stickyBar && hero && download && "IntersectionObserver" in window) {
+    var pastHero = false, atDownload = false;
+    var updateBar = function () { stickyBar.hidden = !(pastHero && !atDownload); };
+    new IntersectionObserver(function (entries) {
+      pastHero = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
+      updateBar();
+    }).observe(hero);
+    new IntersectionObserver(function (entries) {
+      atDownload = entries[0].isIntersecting;
+      updateBar();
+    }).observe(download);
   }
 
   /* ---- Motion (GSAP). Everything is visible without it. ---- */
@@ -127,7 +164,8 @@
     }
 
     var tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-    tl.fromTo(".hero-icon", { opacity: 0, scale: 0.7, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: "back.out(1.7)" })
+    tl.fromTo(".eyebrow", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" })
+      .fromTo(".hero-icon", { opacity: 0, scale: 0.7, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: "back.out(1.7)" })
       .fromTo(words, { opacity: 0, y: 38 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.06 }, "-=0.6")
       .fromTo(".hero .lead", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.7 }, "-=0.45")
       .fromTo(".hero .cta", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.7 }, "-=0.5")
@@ -137,7 +175,7 @@
 
   // Everything below the fold rises in as it comes into view.
   function scrollReveals() {
-    ScrollTrigger.batch(".card, .steps li, .chips li, details, .split-text, .menu-card, .download-icon", {
+    ScrollTrigger.batch(".card, .steps li, .chips li, details, .split-text, .menu-card, .demo-card, .promo-shot, .download-icon", {
       start: "top 90%",
       once: true,
       onEnter: function (batch) {

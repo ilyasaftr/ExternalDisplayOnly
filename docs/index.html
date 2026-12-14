@@ -137,17 +137,42 @@
   <main id="main">
     <section class="hero" id="top">
       <img class="hero-icon" data-anim src="assets/img/icon-256.png" alt="External Display Only logo" width="104" height="104">
+      <p class="eyebrow" data-anim>External Display Only for Mac</p>
       <h1 data-split><span class="line">Built-in screen off.</span> <span class="line muted">External display on.</span></h1>
       <p class="lead" data-anim>Dock your MacBook to an external monitor and the built-in display and keyboard backlight often stay lit for nothing. External Display Only turns them off when you dock, and restores them when you undock.</p>
       <div class="cta" data-anim>
         <a class="btn btn-primary btn-large" id="cta-download" href="https://github.com/ilyasaftr/ExternalDisplayOnly/releases/latest">Download for Mac</a>
         <a class="btn btn-secondary btn-large" href="https://github.com/ilyasaftr/ExternalDisplayOnly">View on GitHub</a>
       </div>
-      <ul class="meta" data-anim aria-label="Release details"><li id="version">Latest release</li><li>macOS 10.15 or later</li><li>Intel and Apple Silicon</li><li>MIT</li></ul>
+      <ul class="meta" data-anim aria-label="Release details"><li id="version">Latest release</li><li>macOS 10.15 or later</li><li>34 languages</li><li>About 21 MB idle</li><li>Free · MIT</li></ul>
 
       <figure class="shot hero-shot" data-anim>
-        <img src="assets/img/hero.jpg" width="808" height="505" fetchpriority="high" decoding="async" alt="An external monitor lit on a desk next to a MacBook with its built-in display dark.">
+        <img src="assets/img/hero.jpg" srcset="assets/img/hero-800.jpg 800w, assets/img/hero.jpg 2048w" sizes="(max-width: 1080px) 100vw, 980px" width="2048" height="1152" fetchpriority="high" decoding="async" alt="A MacBook with its built-in display dark, connected to a large external monitor glowing with a warm wallpaper.">
       </figure>
+    </section>
+
+
+    <section class="section demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Dock it. <span class="muted">Watch the built-in screen go dark.</span></h2>
+      <div class="demo-card" data-anim>
+        <div class="demo-stage" id="demo-stage" data-state="undocked" aria-hidden="true">
+          <div class="demo-laptop">
+            <div class="demo-screen demo-builtin"><span class="demo-glow"></span></div>
+            <div class="demo-base"><span class="demo-keys"></span></div>
+          </div>
+          <div class="demo-monitor">
+            <div class="demo-screen demo-external"><span class="demo-glow"></span></div>
+            <div class="demo-stand"></div>
+          </div>
+        </div>
+        <div class="demo-controls">
+          <button class="switch" id="dock-switch" type="button" role="switch" aria-checked="false" aria-describedby="demo-status">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-label">Docked</span>
+          </button>
+          <p class="demo-status" id="demo-status" role="status">Undocked. Built-in display and keyboard backlight on.</p>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="features" aria-labelledby="features-title">
@@ -194,8 +219,16 @@
       </div>
     </section>
 
+
+    <section class="section promo" aria-label="External Display Only on a desk">
+      <figure class="shot promo-shot" data-anim>
+        <img src="assets/img/desk.jpg" srcset="assets/img/desk-800.jpg 800w, assets/img/desk.jpg 1920w" sizes="(max-width: 1080px) 100vw, 980px" width="1920" height="1280" loading="lazy" decoding="async" alt="A warm desk setup in the evening: the MacBook built-in display is dark while the external monitor glows, with an external keyboard and mouse in front.">
+      </figure>
+      <p class="note promo-caption">Lid open, built-in screen dark, one big display doing the work.</p>
+    </section>
+
     <section class="section" id="how" aria-labelledby="how-title">
-      <h2 id="how-title">Dock. It handles the rest.</h2>
+      <h2 id="how-title">Dock. <span class="muted">It handles the rest.</span></h2>
       <ol class="steps">
         <li data-anim><span class="num" aria-hidden="true">1</span><h3>Install it</h3><p>Drag the app to Applications and launch it. It lives in your menu bar and can start at login.</p></li>
         <li data-anim><span class="num" aria-hidden="true">2</span><h3>Dock</h3><p>Connect a wired external display. The built-in panel and keyboard backlight turn off.</p></li>
@@ -239,7 +272,7 @@
     </section>
 
     <section class="section" aria-labelledby="connections-title">
-      <h2 id="connections-title">Works with wired displays.</h2>
+      <h2 id="connections-title">Works with <span class="muted">wired displays.</span></h2>
       <ul class="chips" aria-label="Supported connections">
         <li data-anim>HDMI</li><li data-anim>DisplayPort</li><li data-anim>Thunderbolt</li><li data-anim>USB-C</li>
       </ul>
@@ -307,6 +340,12 @@
       <p class="fine">Mac, MacBook and macOS are trademarks of Apple Inc. External Display Only is an independent project.</p>
     </div>
   </footer>
+
+  <div class="sticky-bar" id="sticky-bar" hidden>
+    <img src="assets/img/favicon-64.png" alt="" width="32" height="32">
+    <div class="sticky-text"><strong>External Display Only</strong><span id="sticky-version">Free for Mac</span></div>
+    <a class="btn btn-primary btn-small" href="#download">Download</a>
+  </div>
 
   <script src="assets/vendor/gsap.min.js" defer></script>
   <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
