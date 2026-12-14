@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// Some hardware needs an explicit opt-in before the built-in display
-/// is soft-disconnected. On base M3 Macs, reconnecting the built-in
+/// is soft-disconnected. On base M3 MacBooks, reconnecting the built-in
 /// display may require a restart, so automation stays off there until
 /// the user allows it from the menu.
 enum HardwareGate {

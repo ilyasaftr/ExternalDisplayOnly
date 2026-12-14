@@ -17,7 +17,7 @@ protocol KeyboardBrightnessControlling: AnyObject {
 /// operations are idempotent — calling dim twice won't double-save, and
 /// restore is a one-shot.
 ///
-/// If the adapter is unavailable (desktop Mac, missing framework), every
+/// If the adapter is unavailable (missing framework), every
 /// call is a silent no-op.
 @MainActor
 struct KeyboardBrightnessPolicy {
@@ -36,7 +36,7 @@ struct KeyboardBrightnessPolicy {
     }
 
     /// Whether the underlying hardware supports keyboard brightness control.
-    /// `false` on desktop Macs or if CoreBrightness is unavailable.
+    /// `false` if CoreBrightness is unavailable.
     var isAvailable: Bool { adapter.isAvailable }
 
     /// Whether a dimmed state is waiting to be restored, including one

@@ -35,7 +35,7 @@
       var menuVersion = document.getElementById("menu-version");
       if (menuVersion) menuVersion.textContent = release.tag_name;
       var stickyVersion = document.getElementById("sticky-version");
-      if (stickyVersion) stickyVersion.textContent = "Version " + release.tag_name.replace(/^v/, "") + " · Free for Mac";
+      if (stickyVersion) stickyVersion.textContent = "Version " + release.tag_name.replace(/^v/, "") + " · Free for MacBook";
     }
 
     var dmg = dmgUrl(release);
