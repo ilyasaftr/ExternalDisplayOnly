@@ -8,7 +8,7 @@ import Foundation
 /// Loaded dynamically via `dlopen` + `objc_msgSend` — the same pattern
 /// already used by `SoftDisconnectAdapter` for CoreDisplay/SkyLight.
 /// Every symbol and selector is checked before use: if anything is
-/// missing (desktop Mac without keyboard backlight, or a future macOS
+/// missing (no keyboard backlight, or a future macOS
 /// removes the class or a method), `isAvailable` is `false` and all
 /// operations silently no-op instead of crashing.
 @MainActor

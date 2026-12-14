@@ -32,7 +32,7 @@ Every private symbol is resolved at runtime via `dlopen`/`dlsym` — if a symbol
 
 ## Keyboard brightness
 
-`KeyboardBrightnessClient` (CoreBrightness) is present on all Macs with a built-in keyboard backlight (MacBook Pro, MacBook Air). It is absent on desktop Macs (Mac mini, Studio, Pro), where the menu item shows "(unavailable)" and is greyed out.
+This app targets MacBook Air and MacBook Pro only. `KeyboardBrightnessClient` (CoreBrightness) is present on MacBooks with a built-in keyboard backlight. If it is unavailable, the menu item shows "(unavailable)" and is greyed out.
 
 ## Risk
 
