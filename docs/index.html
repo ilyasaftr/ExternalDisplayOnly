@@ -31,6 +31,7 @@
   <meta name="twitter:description" content="Turn off your MacBook built-in display and keyboard backlight automatically when you dock to an external monitor. Restored on undock. Free and open source.">
   <meta name="twitter:image" content="https://ilyasaftr.github.io/ExternalDisplayOnly/assets/img/og.png">
   <meta name="twitter:image:alt" content="External Display Only. Built-in screen off, external display on.">
+  <link rel="preload" as="image" href="assets/img/hero.jpg">
   <link rel="stylesheet" href="assets/style.css">
   <script type="application/ld+json">
 {
@@ -136,7 +137,7 @@
   <main id="main">
     <section class="hero" id="top">
       <img class="hero-icon" data-anim src="assets/img/icon-256.png" alt="External Display Only logo" width="104" height="104">
-      <h1 data-split>Built-in screen off. External display on.</h1>
+      <h1 data-split><span class="line">Built-in screen off.</span> <span class="line muted">External display on.</span></h1>
       <p class="lead" data-anim>Dock your MacBook to an external monitor and the built-in display and keyboard backlight often stay lit for nothing. External Display Only turns them off when you dock, and restores them when you undock.</p>
       <div class="cta" data-anim>
         <a class="btn btn-primary btn-large" id="cta-download" href="https://github.com/ilyasaftr/ExternalDisplayOnly/releases/latest">Download for Mac</a>
@@ -145,7 +146,7 @@
       <ul class="meta" data-anim aria-label="Release details"><li id="version">Latest release</li><li>macOS 10.15 or later</li><li>Intel and Apple Silicon</li><li>MIT</li></ul>
 
       <figure class="shot hero-shot" data-anim>
-        <img src="assets/img/hero.jpg" width="808" height="682" fetchpriority="high" decoding="async" alt="An external monitor lit on a desk next to a MacBook with its built-in display dark.">
+        <img src="assets/img/hero.jpg" width="808" height="505" fetchpriority="high" decoding="async" alt="An external monitor lit on a desk next to a MacBook with its built-in display dark.">
       </figure>
     </section>
 
@@ -248,28 +249,28 @@
     <section class="section" id="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Common questions</h2>
       <div class="faq">
-        <details data-anim>
+        <details data-anim name="faq">
           <summary>macOS says the app is from an unidentified developer. What do I do?</summary>
           <p>The app is not notarized. Open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong> next to the External Display Only message, then confirm. On macOS 14 and earlier, right-click the app in Applications, choose <strong>Open</strong>, then click <strong>Open</strong> again. Or clear the quarantine flag in Terminal and open the app normally:</p>
           <p><code>xattr -cr "/Applications/External Display Only.app"</code></p>
         </details>
-        <details data-anim>
+        <details data-anim name="faq">
           <summary>Does it work with AirPlay or Sidecar?</summary>
           <p>No. AirPlay, Sidecar, DisplayLink and virtual displays are ignored on purpose. Only a physical wired display over HDMI, DisplayPort, Thunderbolt or USB-C triggers the automation.</p>
         </details>
-        <details data-anim>
+        <details data-anim name="faq">
           <summary>What happens if I log out or restart while docked?</summary>
           <p>The built-in display comes back. The display change is scoped to your login session, so logging out or restarting always restores it.</p>
         </details>
-        <details data-anim>
+        <details data-anim name="faq">
           <summary>I have a base M3 Mac. Anything special?</summary>
           <p>On base M3 Macs, reconnecting the built-in display may require a restart, so the app asks for your approval before turning it off there.</p>
         </details>
-        <details data-anim>
+        <details data-anim name="faq">
           <summary>Does it work on a desktop Mac?</summary>
           <p>The display automation needs a built-in display. On desktop Macs such as Mac mini, Studio and Pro, keyboard backlight control is unavailable and shows as such in the menu.</p>
         </details>
-        <details data-anim>
+        <details data-anim name="faq">
           <summary>Is it private?</summary>
           <p>There is no account and nothing leaves your Mac. The only outside contact is the Donate menu item, which opens the GitHub Sponsors page in your browser when you click it.</p>
         </details>
@@ -277,7 +278,7 @@
     </section>
 
     <section class="section download" id="download" aria-labelledby="download-title">
-      <img data-anim class="download-icon" src="assets/img/icon-256.png" alt="" width="72" height="72" loading="lazy">
+      <img data-anim class="download-icon" src="assets/img/icon-256.png" alt="" width="72" height="72" loading="lazy" decoding="async">
       <h2 id="download-title">Download External Display Only.</h2>
       <p class="lead">Free and open source, for macOS 10.15 or later, Intel and Apple Silicon. One universal app.</p>
       <div class="dl-grid">
@@ -291,7 +292,8 @@
           <p>Install and update with Homebrew.</p>
           <div class="brew">
             <code id="brew-cmd">brew install --cask ilyasaftr/externaldisplayonly/external-display-only</code>
-            <button class="btn btn-secondary btn-small" id="brew-copy" type="button">Copy</button>
+            <button class="btn btn-secondary btn-small" id="brew-copy" type="button" aria-describedby="brew-status">Copy</button>
+            <span id="brew-status" class="visually-hidden" role="status"></span>
           </div>
         </div>
       </div>

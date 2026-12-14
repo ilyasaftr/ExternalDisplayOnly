@@ -38,8 +38,13 @@
     copyBtn.addEventListener("click", function () {
       var cmd = document.getElementById("brew-cmd");
       navigator.clipboard.writeText(cmd.textContent.trim()).then(function () {
+        var status = document.getElementById("brew-status");
         copyBtn.textContent = "Copied";
-        setTimeout(function () { copyBtn.textContent = "Copy"; }, 1600);
+        if (status) status.textContent = "Homebrew command copied";
+        setTimeout(function () {
+          copyBtn.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 1600);
       }, function () { /* clipboard unavailable */ });
     });
   }
@@ -90,15 +95,19 @@
     var h1 = document.querySelector("h1[data-split]");
     var words = [];
     if (h1) {
-      var text = h1.textContent.replace(/\s+/g, " ").trim();
-      h1.textContent = "";
-      text.split(" ").forEach(function (word, i, all) {
-        var span = document.createElement("span");
-        span.className = "w";
-        span.textContent = word;
-        h1.appendChild(span);
-        words.push(span);
-        if (i < all.length - 1) h1.appendChild(document.createTextNode(" "));
+      // Split each headline line into words, keeping the line spans (and
+      // the second line's muted color) intact.
+      h1.querySelectorAll(".line").forEach(function (line) {
+        var text = line.textContent.replace(/\s+/g, " ").trim();
+        line.textContent = "";
+        text.split(" ").forEach(function (word, i, all) {
+          var span = document.createElement("span");
+          span.className = "w";
+          span.textContent = word;
+          line.appendChild(span);
+          words.push(span);
+          if (i < all.length - 1) line.appendChild(document.createTextNode(" "));
+        });
       });
       h1.style.opacity = 1;
     }
